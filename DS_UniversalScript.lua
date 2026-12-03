@@ -6,6 +6,7 @@ local RunService=game:GetService("RunService")
 local StarterGui=game:GetService("StarterGui")
 local Lighting=game:GetService("Lighting")
 local HttpService=game:GetService("HttpService")
+local Stats=game:GetService("Stats")
 local LP=Players.LocalPlayer
 local PG=LP:WaitForChild("PlayerGui")
 local CAM=workspace.CurrentCamera
@@ -16,8 +17,6 @@ local PERSIST_FILE="VoidV4_Config.json"
 local _store=nil
 local function fileOK() return type(writefile)=="function" and type(readfile)=="function" and type(isfile)=="function" end
 local function tryDecode(s) if type(s)~="string" or s=="" then return nil end local ok,t=pcall(function() return HttpService:JSONDecode(s) end) if ok and type(t)=="table" then return t end return nil end
-
--- 记忆加强：三层全读合并（文件 > Attribute > _G），任一源可补缺键
 local function loadStore()
     if _store then return _store end
     local data={}
@@ -80,7 +79,7 @@ local State={
     InstantInteractEnabled=false, PromptESPEnabled=false, RemoveFogEnabled=false,
     NightVisionEnabled=false, HitboxEnabled=false, SpeedMultiplier=1, CustomJump=50,
     HitboxSize=10, HitboxTransparency=0.7, HitboxColor=Color3.fromRGB(255,215,0),
-    LoadScreenEnabled=LOAD_SCREEN
+    LoadScreenEnabled=LOAD_SCREEN, AntiDecayEnabled=false, PerfMonitorEnabled=false
 }
 local ESPObjects,PromptESPObjects={},{}
 local infJumpConn,instantConn,promptConn,hitboxConn,noclipConn
@@ -139,6 +138,152 @@ end
 local function applyJump() local _,h=getChar();if not h then return end h.UseJumpPower=true h.JumpPower=State.JumpEnabled and State.CustomJump or BASE_JUMP end
 local function setJump(v) State.CustomJump=v;applyJump() end
 local function setJumpEnabled(v) State.JumpEnabled=v;applyJump() end
+
+-- ==== 防衰减速度 ====
+local AntiDecay={Enabled=false,Connections={},LastSpeed=nil,SelfSet=false}
+local function clearAntiDecay()
+    for _,c in ipairs(AntiDecay.Connections) do pcall(function() c:Disconnect() end) end
+    AntiDecay.Connections={}
+    AntiDecay.LastSpeed=nil
+    AntiDecay.SelfSet=false
+end
+local function bindAntiDecay(character)
+    clearAntiDecay()
+    if not character then return end
+    local humanoid=character:WaitForChild("Humanoid",10)
+    if not humanoid then return end
+    AntiDecay.LastSpeed=humanoid.WalkSpeed
+    local function restore()
+        if AntiDecay.SelfSet then return end
+        AntiDecay.SelfSet=true
+        humanoid.WalkSpeed=AntiDecay.LastSpeed
+        AntiDecay.SelfSet=false
+    end
+    local changedConn=humanoid:GetPropertyChangedSignal("WalkSpeed"):Connect(function()
+        if AntiDecay.SelfSet or not AntiDecay.Enabled or State.SpeedEnabled then return end
+        local current=humanoid.WalkSpeed
+        if current<AntiDecay.LastSpeed-0.05 then
+            restore()
+        else
+            AntiDecay.LastSpeed=current
+        end
+    end)
+    table.insert(AntiDecay.Connections,changedConn)
+    local heartbeatConn=RunService.Heartbeat:Connect(function()
+        if AntiDecay.SelfSet or not AntiDecay.Enabled or State.SpeedEnabled then return end
+        if not humanoid.Parent or humanoid.Health<=0 then return end
+        if humanoid.WalkSpeed<AntiDecay.LastSpeed-0.05 then
+            restore()
+        end
+    end)
+    table.insert(AntiDecay.Connections,heartbeatConn)
+    local diedConn=humanoid.Died:Connect(function() clearAntiDecay() end)
+    table.insert(AntiDecay.Connections,diedConn)
+end
+local function setAntiDecayEnabled(on)
+    AntiDecay.Enabled=on
+    State.AntiDecayEnabled=on
+    if on then
+        if LP.Character then task.spawn(bindAntiDecay,LP.Character) end
+    else
+        clearAntiDecay()
+    end
+end
+LP.CharacterAdded:Connect(function(character)
+    if AntiDecay.Enabled then task.spawn(bindAntiDecay,character) end
+end)
+
+-- ==== FPS / Ping 显示 ====
+local PerfMonitor={Enabled=false,Gui=nil,FpsRow=nil,PingRow=nil,Frames=0,Elapsed=0,Fps=0,RenderConn=nil,UpdateThread=nil}
+local function getPing()
+    local ok,value=pcall(function() return Stats.Network.ServerStatsItem["Data Ping"]:GetValue() end)
+    if ok and typeof(value)=="number" and value>0 then return value end
+    local ok2,value2=pcall(function() return LP:GetNetworkPing()*1000 end)
+    if ok2 and typeof(value2)=="number" then return value2 end
+    return -1
+end
+local function colorForFps(v)
+    if v>=55 then return Color3.fromRGB(0,220,160) end
+    if v>=30 then return Color3.fromRGB(255,200,60) end
+    return Color3.fromRGB(255,80,80)
+end
+local function colorForPing(v)
+    if v<0 then return Color3.fromRGB(150,158,180) end
+    if v<=80 then return Color3.fromRGB(0,220,160) end
+    if v<=150 then return Color3.fromRGB(255,200,60) end
+    return Color3.fromRGB(255,80,80)
+end
+local function buildPerfMonitor()
+    if PerfMonitor.Gui and PerfMonitor.Gui.Parent then return end
+    local sg=new("ScreenGui",{Name="PerfMonitor",ResetOnSpawn=false,IgnoreGuiInset=true,ZIndexBehavior=Enum.ZIndexBehavior.Sibling,DisplayOrder=100,Parent=PG})
+    local panel=new("Frame",{Name="Panel",AnchorPoint=Vector2.new(1,0),Position=UD.new(1,-16,0,16),Size=UD.fromOffset(158,78),BackgroundColor3=Color3.fromRGB(18,20,28),BackgroundTransparency=0.1,BorderSizePixel=0,Parent=sg})
+    corner(panel,12)
+    stroke(panel,Color3.fromRGB(60,65,85),1,0.3)
+    new("UIPadding",{PaddingTop=UDim.new(0,8),PaddingBottom=UDim.new(0,8),PaddingLeft=UDim.new(0,12),PaddingRight=UDim.new(0,12),Parent=panel})
+    new("UIListLayout",{Padding=UDim.new(0,6),SortOrder=Enum.SortOrder.LayoutOrder,Parent=panel})
+    local function createRow(order,labelText)
+        local row=new("Frame",{Size=UD.new(1,0,0,26),BackgroundTransparency=1,LayoutOrder=order,Parent=panel})
+        local dot=new("Frame",{AnchorPoint=Vector2.new(0,0.5),Position=UD.new(0,0,0.5,0),Size=UD.fromOffset(8,8),BackgroundColor3=Color3.fromRGB(0,220,160),BorderSizePixel=0,Parent=row})
+        corner(dot,4)
+        new("TextLabel",{Position=UD.new(0,16,0,0),Size=UD.new(0,60,1,0),BackgroundTransparency=1,Font=Enum.Font.GothamMedium,TextSize=12,TextColor3=Color3.fromRGB(150,158,180),TextXAlignment=Enum.TextXAlignment.Left,Text=labelText,Parent=row})
+        local valueLabel=new("TextLabel",{AnchorPoint=Vector2.new(1,0),Position=UD.new(1,0,0,0),Size=UD.new(0,80,1,0),BackgroundTransparency=1,Font=Enum.Font.GothamBold,TextSize=14,TextColor3=Color3.fromRGB(240,245,255),TextXAlignment=Enum.TextXAlignment.Right,Text="--",Parent=row})
+        return {Row=row,Dot=dot,Value=valueLabel}
+    end
+    PerfMonitor.FpsRow=createRow(1,"FPS")
+    PerfMonitor.PingRow=createRow(2,"PING")
+    PerfMonitor.Gui=sg
+    PerfMonitor.Frames=0
+    PerfMonitor.Elapsed=0
+    PerfMonitor.Fps=0
+    if PerfMonitor.RenderConn then PerfMonitor.RenderConn:Disconnect() end
+    PerfMonitor.RenderConn=RunService.RenderStepped:Connect(function(dt)
+        if not PerfMonitor.Enabled then return end
+        PerfMonitor.Frames+=1
+        PerfMonitor.Elapsed+=dt
+        if PerfMonitor.Elapsed>=0.5 then
+            PerfMonitor.Fps=PerfMonitor.Frames/PerfMonitor.Elapsed
+            PerfMonitor.Frames=0
+            PerfMonitor.Elapsed=0
+        end
+    end)
+    PerfMonitor.UpdateThread=task.spawn(function()
+        while PerfMonitor.Enabled and PerfMonitor.Gui and PerfMonitor.Gui.Parent do
+            task.wait(0.25)
+            if not PerfMonitor.Gui or not PerfMonitor.Gui.Parent then break end
+            local fpsColor=colorForFps(PerfMonitor.Fps)
+            if PerfMonitor.FpsRow and PerfMonitor.FpsRow.Value then
+                PerfMonitor.FpsRow.Value.Text=string.format("%d",math.floor(PerfMonitor.Fps+0.5))
+                PerfMonitor.FpsRow.Value.TextColor3=fpsColor
+                PerfMonitor.FpsRow.Dot.BackgroundColor3=fpsColor
+            end
+            local ping=getPing()
+            if PerfMonitor.PingRow and PerfMonitor.PingRow.Value then
+                if ping<0 then
+                    PerfMonitor.PingRow.Value.Text="--"
+                    PerfMonitor.PingRow.Value.TextColor3=Color3.fromRGB(150,158,180)
+                    PerfMonitor.PingRow.Dot.BackgroundColor3=Color3.fromRGB(150,158,180)
+                else
+                    PerfMonitor.PingRow.Value.Text=string.format("%d ms",math.floor(ping+0.5))
+                    local pc=colorForPing(ping)
+                    PerfMonitor.PingRow.Value.TextColor3=pc
+                    PerfMonitor.PingRow.Dot.BackgroundColor3=pc
+                end
+            end
+        end
+    end)
+end
+local function setPerfMonitorEnabled(on)
+    PerfMonitor.Enabled=on
+    State.PerfMonitorEnabled=on
+    if on then
+        buildPerfMonitor()
+    else
+        if PerfMonitor.RenderConn then PerfMonitor.RenderConn:Disconnect();PerfMonitor.RenderConn=nil end
+        if PerfMonitor.Gui then PerfMonitor.Gui:Destroy();PerfMonitor.Gui=nil end
+        PerfMonitor.FpsRow=nil
+        PerfMonitor.PingRow=nil
+    end
+end
 
 local GuardZones={Enabled=false,Size=0,Buttons={},FadeToken=0,Gui=nil}
 local function setupGuardZones()
@@ -796,6 +941,7 @@ LP.CharacterAdded:Connect(function(c) if SpinEnabled then task.wait(0.5);ApplyAn
 local function closeAllFeatures()
     setNoclip(false);setInfiniteJump(false);setInstantInteract(false);setPromptESP(false)
     setRemoveFog(false);setNightVision(false);setHitboxEnabled(false)
+    setAntiDecayEnabled(false);setPerfMonitorEnabled(false)
     State.ESPHighlightEnabled=false;State.ESPNameEnabled=false;State.ESPHealthEnabled=false
     State.SpeedEnabled=false;State.JumpEnabled=false
     stopSpectate();stopFollow()
@@ -1754,7 +1900,6 @@ local function buildZvmUI()
         Background="rbxassetid://131769990624851",
     })
 
-    -- 界面缩放 + 机型适配（右下角 grip 拖动）
     local BASE_W,BASE_H=600,480
     local UI_MARGIN=24
     local ZVM_SCALE_KEY="ZvmUIScale"
@@ -1805,7 +1950,6 @@ local function buildZvmUI()
         end)
     end
 
-    -- 右下角缩放标志（拖动改缩放，双击重置）
     local grip=Instance.new("TextButton")
     grip.Name="ZvmScaleGrip"
     grip.AnchorPoint=Vector2.new(1,1)
@@ -1903,7 +2047,6 @@ local function buildZvmUI()
     win._scaleGrip=grip
     applyFit()
 
-    -- 主要
     win:Tab({Text={zh="主要",en="Home"}})
     win:Section({Text={zh="账户",en="ACCOUNT"}})
     win:Label({Text="玩家: "..LP.Name.."  |  UID: "..LP.UserId.."  |  AGE: "..LP.AccountAge.."D"})
@@ -1914,6 +2057,9 @@ local function buildZvmUI()
             task.wait(1)
         end
     end)
+
+    win:Section({Text={zh="性能",en="PERFORMANCE"}})
+    win:Toggle({Text={zh="显示 FPS / Ping",en="Show FPS / Ping"},Default=false,Callback=function(on) setPerfMonitorEnabled(on) end})
 
     win:Section({Text={zh="记忆与设置",en="MEMORY"}})
     win:Label({Text="当前界面: "..(UI_STYLE=="zvm" and "ZvmUI" or "经典界面"),Color=ZT.AccentSoft})
@@ -1972,6 +2118,7 @@ local function buildZvmUI()
     win:Tab({Text={zh="通用",en="General"}})
     win:Toggle({Text={zh="启用移动速度",en="Speed"},Default=false,Callback=function(on) State.SpeedEnabled=on end})
     win:Slider({Text={zh="速度倍数",en="Speed Multiplier"},Min=0.1,Max=20,Default=State.SpeedMultiplier,Suffix="x",Callback=function(v) State.SpeedMultiplier=v end})
+    win:Toggle({Text={zh="防衰减速度",en="Anti Speed Decay"},Default=false,Callback=function(on) setAntiDecayEnabled(on) end})
     win:Toggle({Text={zh="启用跳跃高度",en="Custom Jump"},Default=false,Callback=function(on) setJumpEnabled(on) end})
     win:Slider({Text={zh="跳跃高度",en="Jump Power"},Min=50,Max=300,Default=State.CustomJump,Callback=function(v) setJump(v) end})
     win:Toggle({Text={zh="无限跳跃",en="Infinite Jump"},Default=State.InfiniteJumpEnabled,Callback=function(on) setInfiniteJump(on) end})
@@ -2101,7 +2248,7 @@ local function buildClassicUI()
     for i,name in ipairs(tabs) do tabBtns[i]=new("TextButton",{Position=UD.new((i-1)/tabCount,0,0,0),Size=UD.new(1/tabCount,0,1,0),BackgroundTransparency=1,Text=name,TextColor3=(i==1) and C.Text or C.Dim,Font=Enum.Font.GothamBold,TextSize=10,AutoButtonColor=false,TextXAlignment=Enum.TextXAlignment.Center,Parent=tabBar}) end
     local content=new("Frame",{Position=UD.new(0,0,0,58),Size=UD.new(1,0,1,-84),BackgroundTransparency=1,ClipsDescendants=true,Parent=main})
     local pages={}
-    local pageCanvas={420,400,420,620,190,560}
+    local pageCanvas={440,440,420,620,190,560}
     for i=1,tabCount do
         pages[i]=new("ScrollingFrame",{Position=UD.new(0,0,0,0),Size=UD.fromScale(1,1),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=3,ScrollBarImageColor3=C.Cyan,CanvasSize=UD.new(0,0,0,pageCanvas[i] or 300),ScrollingDirection=Enum.ScrollingDirection.Y,Visible=(i==1),Parent=content})
     end
@@ -2323,27 +2470,29 @@ local function buildClassicUI()
                 end)
             end
         end)
-        makeToggle(p,156,"使用 ZvmUI 界面","切换后重新加载生效",C.Cyan,(UI_STYLE=="zvm"),function(on) setUIStyle(on and "zvm" or "classic") end,true)
-        makeToggle(p,200,"启动加载界面","LOAD SCREEN",C.Cyan,LOAD_SCREEN,function(on) LOAD_SCREEN=on;State.LoadScreenEnabled=on;Persist.set("LoadScreenEnabled",on) end,true)
-        makeActionBtn(p,244,"TX Script","全自动翻译",C.Green,"启动",function()
+        makeToggle(p,156,"显示 FPS / Ping","PERFORMANCE  MONITOR",C.Cyan,false,function(on) setPerfMonitorEnabled(on) end)
+        makeToggle(p,200,"使用 ZvmUI 界面","切换后重新加载生效",C.Cyan,(UI_STYLE=="zvm"),function(on) setUIStyle(on and "zvm" or "classic") end,true)
+        makeToggle(p,244,"启动加载界面","LOAD SCREEN",C.Cyan,LOAD_SCREEN,function(on) LOAD_SCREEN=on;State.LoadScreenEnabled=on;Persist.set("LoadScreenEnabled",on) end,true)
+        makeActionBtn(p,288,"TX Script","全自动翻译",C.Green,"启动",function()
             local ok,err=pcall(function() local TX="TX Script" local Script="全自动翻译" loadstring(game:HttpGet("https://raw.githubusercontent.com/JsYb666/Item/refs/heads/main/Auto-language"))() end)
             if not ok then notify("TX Script","加载失败: "..tostring(err)) end
         end)
-        makeToggle(p,288,"屏幕防误触","LOCK  EDGE  TOUCH",C.Red,false,function(on) setGuardEnabled(on) end)
-        makeSlider(p,328,"防误触范围",C.Red,0,200,GuardZones.Size," px",0,function(v) flashGuardZones(v) end)
+        makeToggle(p,332,"屏幕防误触","LOCK  EDGE  TOUCH",C.Red,false,function(on) setGuardEnabled(on) end)
+        makeSlider(p,372,"防误触范围",C.Red,0,200,GuardZones.Size," px",0,function(v) flashGuardZones(v) end)
     end
     do
         local p=pages[2]
         local _,dl=makeToggle(p,6,"启用移动速度","原始移速: 16",C.Cyan,false,function(on) State.SpeedEnabled=on end)
         speedToggleDesc=dl;updateBaseSpeedLbl()
         makeSlider(p,46,"速度倍数",C.Cyan,0.1,20,State.SpeedMultiplier,"x",1,function(v) State.SpeedMultiplier=v end)
-        makeToggle(p,88,"启用跳跃高度","JUMP TOGGLE",C.Purple,false,function(on) setJumpEnabled(on) end)
-        makeSlider(p,128,"跳跃高度",C.Purple,50,300,State.CustomJump,"",0,function(v) setJump(v) end)
-        makeToggle(p,170,"无限跳跃","INFINITE JUMP",C.Cyan,State.InfiniteJumpEnabled,function(on) setInfiniteJump(on) end)
-        makeActionBtn(p,210,"飞行模式","FLY MODE",C.Cyan,"启动",flyingScript)
-        makeToggle(p,250,"穿墙模式","NOCLIP",C.Cyan,State.NoclipEnabled,function(on) setNoclip(on) end)
-        makeToggle(p,290,"秒互动","INSTANT INTERACT",C.Purple,State.InstantInteractEnabled,function(on) setInstantInteract(on) end)
-        makeToggle(p,330,"防摔落伤害","ANTI FALL",C.Green,false,function(on) ToggleAntiFall(on) end)
+        makeToggle(p,88,"防衰减速度","ANTI  SPEED  DECAY",C.Green,false,function(on) setAntiDecayEnabled(on) end)
+        makeToggle(p,130,"启用跳跃高度","JUMP TOGGLE",C.Purple,false,function(on) setJumpEnabled(on) end)
+        makeSlider(p,170,"跳跃高度",C.Purple,50,300,State.CustomJump,"",0,function(v) setJump(v) end)
+        makeToggle(p,212,"无限跳跃","INFINITE JUMP",C.Cyan,State.InfiniteJumpEnabled,function(on) setInfiniteJump(on) end)
+        makeActionBtn(p,252,"飞行模式","FLY MODE",C.Cyan,"启动",flyingScript)
+        makeToggle(p,292,"穿墙模式","NOCLIP",C.Cyan,State.NoclipEnabled,function(on) setNoclip(on) end)
+        makeToggle(p,332,"秒互动","INSTANT INTERACT",C.Purple,State.InstantInteractEnabled,function(on) setInstantInteract(on) end)
+        makeToggle(p,372,"防摔落伤害","ANTI FALL",C.Green,false,function(on) ToggleAntiFall(on) end)
     end
     do
         local p=pages[3]
