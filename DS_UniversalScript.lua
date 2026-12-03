@@ -66,7 +66,7 @@ local C={
     Void=Color3.fromRGB(6,2,16), Bg=Color3.fromRGB(14,5,28), Panel=Color3.fromRGB(24,12,45),
     Panel2=Color3.fromRGB(38,20,65), Line=Color3.fromRGB(70,40,110), Cyan=Color3.fromRGB(180,100,255),
     Purple=Color3.fromRGB(110,50,200), Green=Color3.fromRGB(160,220,255), Red=Color3.fromRGB(255,70,120),
-    Text=Color3.fromRGB(230,215,255), Dim=Color3.fromRGB(140,110,180), BarBg=Color3.fromRGB(30,18,50)
+    Text=Color3.fromRGB(230,215,255), Dim=Color3.fromRGB(140,110,180), BarBg=Color3.fromRGB(20,20,25)
 }
 local BASE_JUMP=50
 local baseSpeed,lastSetSpeed=16,16
@@ -139,7 +139,6 @@ local function applyJump() local _,h=getChar();if not h then return end h.UseJum
 local function setJump(v) State.CustomJump=v;applyJump() end
 local function setJumpEnabled(v) State.JumpEnabled=v;applyJump() end
 
--- ==== 防衰减速度 ====
 local AntiDecay={Enabled=false,Connections={},LastSpeed=nil,SelfSet=false}
 local function clearAntiDecay()
     for _,c in ipairs(AntiDecay.Connections) do pcall(function() c:Disconnect() end) end
@@ -193,7 +192,6 @@ LP.CharacterAdded:Connect(function(character)
     if AntiDecay.Enabled then task.spawn(bindAntiDecay,character) end
 end)
 
--- ==== FPS / Ping 显示 ====
 local PerfMonitor={Enabled=false,Gui=nil,FpsRow=nil,PingRow=nil,Frames=0,Elapsed=0,Fps=0,RenderConn=nil,UpdateThread=nil}
 local function getPing()
     local ok,value=pcall(function() return Stats.Network.ServerStatsItem["Data Ping"]:GetValue() end)
@@ -416,7 +414,7 @@ local function createPlayerESP(player)
     local d={}
     if State.ESPHighlightEnabled then
         local hl=Instance.new("Highlight")
-        hl.Adornee=char;hl.FillColor=Color3.fromRGB(200,100,255);hl.FillTransparency=0.4
+        hl.Adornee=char;hl.FillColor=Color3.fromRGB(0,255,150);hl.FillTransparency=0.4
         hl.OutlineColor=Color3.fromRGB(255,255,255);hl.OutlineTransparency=0
         hl.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop;hl.Parent=char;d.highlight=hl
     end
@@ -438,7 +436,7 @@ local function createPlayerESP(player)
                 barBg.BackgroundColor3=C.BarBg;barBg.BorderSizePixel=0;barBg.Parent=bg
                 corner(barBg,2);stroke(barBg,Color3.fromRGB(0,0,0),1,0.3)
                 local fill=Instance.new("Frame")
-                fill.Size=UDim2.new(1,0,1,0);fill.BackgroundColor3=C.Green;fill.BorderSizePixel=0;fill.Parent=barBg
+                fill.Size=UDim2.new(1,0,1,0);fill.BackgroundColor3=Color3.fromRGB(0,220,80);fill.BorderSizePixel=0;fill.Parent=barBg
                 corner(fill,2);d.barFill=fill
             end
             d.billboard=bg
@@ -455,7 +453,7 @@ local function updateESPLabels()
                 if h and h.MaxHealth>0 then
                     local pct=math.clamp(h.Health/h.MaxHealth,0,1)
                     d.barFill.Size=UDim2.new(pct,0,1,0)
-                    d.barFill.BackgroundColor3=pct>0.6 and C.Green or (pct>0.3 and Color3.fromRGB(200,150,255) or C.Red)
+                    d.barFill.BackgroundColor3=pct>0.6 and Color3.fromRGB(0,220,80) or (pct>0.3 and Color3.fromRGB(255,200,40) or Color3.fromRGB(255,60,60))
                 end
             end
         end
@@ -689,7 +687,7 @@ local function GetAimPart(ch)
 end
 local FOVGui=new("ScreenGui",{Name="FOVCircle_UI",IgnoreGuiInset=true,ResetOnSpawn=false,Parent=PG})
 local circle=new("Frame",{Name="FOVCircle",AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(0.5,0,0.5,0),Size=UDim2.new(0,240,0,240),BackgroundTransparency=1,Visible=false,Parent=FOVGui})
-new("UIStroke",{Thickness=2,Color=Color3.fromRGB(128,0,128),Parent=circle});corner(circle,999)
+new("UIStroke",{Thickness=2,Color=Color3.fromRGB(0,255,150),Parent=circle});corner(circle,999)
 local function isVisible(p,part)
     if not CAM then return false end
     if not ESP_SETTINGS.WallCheck then return true end
@@ -2179,7 +2177,7 @@ local function buildZvmUI()
     win:Slider({Text={zh="碰撞箱透明度",en="Transparency"},Min=0,Max=1,Default=State.HitboxTransparency,Callback=function(v) setHitboxTransparency(v) end})
     zvmColorRow(win,"碰撞箱颜色",{
         {Color=Color3.fromRGB(255,215,0)},{Color=Color3.fromRGB(255,60,60)},{Color=Color3.fromRGB(60,150,255)},
-        {Color=Color3.fromRGB(60,255,120)},{Color=Color3.fromRGB(180,80,255)},{Color=Color3.fromRGB(255,255,255)}
+        {Color=Color3.fromRGB(60,255,120)},{Color=Color3.fromRGB(0,255,200)},{Color=Color3.fromRGB(255,255,255)}
     },1,function(c) setHitboxColor(c) end)
 
     win:Tab({Text={zh="自瞄",en="Aimbot"}})
@@ -2551,7 +2549,7 @@ local function buildClassicUI()
     end
     do
         local p=pages[5]
-        local colors={{Color=Color3.fromRGB(255,215,0)},{Color=Color3.fromRGB(255,60,60)},{Color=Color3.fromRGB(60,150,255)},{Color=Color3.fromRGB(60,255,120)},{Color=Color3.fromRGB(180,80,255)},{Color=Color3.fromRGB(255,255,255)}}
+        local colors={{Color=Color3.fromRGB(255,215,0)},{Color=Color3.fromRGB(255,60,60)},{Color=Color3.fromRGB(60,150,255)},{Color=Color3.fromRGB(60,255,120)},{Color=Color3.fromRGB(0,255,200)},{Color=Color3.fromRGB(255,255,255)}}
         makeToggle(p,6,"启用碰撞箱","HITBOX TOGGLE",C.Green,false,function(on) setHitboxEnabled(on) end)
         makeSlider(p,46,"碰撞箱大小",C.Green,1,50,State.HitboxSize,"",0,function(v) setHitboxSize(v) end)
         makeSlider(p,86,"碰撞箱透明度",C.Green,0,1,State.HitboxTransparency,"",2,function(v) setHitboxTransparency(v) end)
