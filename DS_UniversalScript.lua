@@ -70,6 +70,8 @@ local LOAD_SCREEN=Persist.get("LoadScreenEnabled",true)
 local UI_LOCALE=Persist.get("UILocale","en")
 local BG_ENABLED=Persist.get("ZvmBackgroundEnabled",false)
 local HINT_SHOWN=Persist.get("FitHintShown",false)
+local THEME_NAME=Persist.get("ZvmTheme","purple")
+local ONBOARDING_SHOWN=Persist.get("OnboardingShown",false)
 local C={Void=Color3.fromRGB(6,2,16),Bg=Color3.fromRGB(14,5,28),Panel=Color3.fromRGB(24,12,45),Panel2=Color3.fromRGB(38,20,65),Line=Color3.fromRGB(70,40,110),Cyan=Color3.fromRGB(180,100,255),Purple=Color3.fromRGB(110,50,200),Green=Color3.fromRGB(160,220,255),Red=Color3.fromRGB(255,70,120),Text=Color3.fromRGB(230,215,255),Dim=Color3.fromRGB(140,110,180),BarBg=Color3.fromRGB(20,20,25)}
 local BASE_JUMP=50
 local baseSpeed,lastSetSpeed=16,16
@@ -769,13 +771,9 @@ local function SkidFling(TP)
                 Ang=Ang+100
                 FPos(bp,CFrame.new(0,1.5,0)+TH.MoveDirection*bp.Velocity.Magnitude/1.25,CFrame.Angles(math.rad(Ang),0,0)) task.wait()
                 FPos(bp,CFrame.new(0,-1.5,0)+TH.MoveDirection*bp.Velocity.Magnitude/1.25,CFrame.Angles(math.rad(Ang),0,0)) task.wait()
-                FPos(bp,CFrame.new(2.25,1.5,-2.25)+TH.MoveDirection*bp.Velocity.Magnitude/1.25,CFrame.Angles(math.rad(Ang),0,0)) task.wait()
-                FPos(bp,CFrame.new(-2.25,-1.5,2.25)+TH.MoveDirection*bp.Velocity.Magnitude/1.25,CFrame.Angles(math.rad(Ang),0,0)) task.wait()
             else
                 FPos(bp,CFrame.new(0,1.5,TH.WalkSpeed),CFrame.Angles(math.rad(90),0,0)) task.wait()
                 FPos(bp,CFrame.new(0,-1.5,-TH.WalkSpeed),CFrame.Angles(0,0,0)) task.wait()
-                FPos(bp,CFrame.new(0,1.5,TH.WalkSpeed),CFrame.Angles(math.rad(90),0,0)) task.wait()
-                FPos(bp,CFrame.new(0,-1.5,0),CFrame.Angles(0,0,0)) task.wait()
             end
         until bp.Velocity.Magnitude>500 or not bp.Parent or Dead or tick()>T+2
     end
@@ -787,11 +785,7 @@ local function SkidFling(TP)
     if not Dead and getgenv().OldPos then
         local nc=LP.Character local nr=nc and nc:FindFirstChild("HumanoidRootPart") local nh=nc and nc:FindFirstChildOfClass("Humanoid")
         if nr and nh then
-            repeat
-                nr.CFrame=getgenv().OldPos*CFrame.new(0,.5,0) nc:SetPrimaryPartCFrame(getgenv().OldPos*CFrame.new(0,.5,0)) nh:ChangeState("GettingUp")
-                for _,x in ipairs(nc:GetChildren()) do if x:IsA("BasePart") then x.Velocity=Vector3.zero x.RotVelocity=Vector3.zero end end
-                task.wait()
-            until (nr.Position-getgenv().OldPos.Position).Magnitude<25
+            repeat nr.CFrame=getgenv().OldPos*CFrame.new(0,.5,0) nc:SetPrimaryPartCFrame(getgenv().OldPos*CFrame.new(0,.5,0)) nh:ChangeState("GettingUp") for _,x in ipairs(nc:GetChildren()) do if x:IsA("BasePart") then x.Velocity=Vector3.zero x.RotVelocity=Vector3.zero end end task.wait() until (nr.Position-getgenv().OldPos.Position).Magnitude<25
         end
     end
     if DC then DC:Disconnect() DC=nil end
@@ -937,7 +931,6 @@ local function runLoadScreen()
     end
     addPlanet(60,100,90,Color3.fromRGB(120,60,200),Color3.fromRGB(40,15,80),10,7,0.6)
     addPlanet(1050,530,140,Color3.fromRGB(180,80,220),Color3.fromRGB(60,20,100),-6,12,0.42)
-    addPlanet(880,80,50,Color3.fromRGB(150,120,255),Color3.fromRGB(60,40,140),14,5,0.85)
     local vstars={}
     local function addVStar(x,y,sz)
         local wrap=new("Frame",{Position=UD.fromOffset(x,y),Size=UD.fromOffset(sz,sz),BackgroundTransparency=1,ZIndex=4,Parent=scene})
@@ -1082,10 +1075,43 @@ local function runLoadScreen()
     if animConn then animConn:Disconnect() animConn=nil end
     gui:Destroy()
 end
-local ZvmUI={}
-local PresetThemes={Purple={Accent=Color3.fromRGB(124,108,255),AccentSoft=Color3.fromRGB(162,136,255)}}
-local Theme={Background=Color3.fromRGB(19,19,27),BackgroundTop=Color3.fromRGB(31,30,45),Surface=Color3.fromRGB(31,31,44),SurfaceHover=Color3.fromRGB(44,44,62),Track=Color3.fromRGB(48,48,68),Accent=PresetThemes.Purple.Accent,AccentSoft=PresetThemes.Purple.AccentSoft,Text=Color3.fromRGB(238,238,248),SubText=Color3.fromRGB(150,150,180),Stroke=Color3.fromRGB(58,58,84)}
-ZvmUI.Theme=Theme
+local PresetThemes={
+    purple={
+        Accent=Color3.fromRGB(124,108,255),
+        AccentSoft=Color3.fromRGB(162,136,255),
+        HasBackground=true,
+        Background=Color3.fromRGB(19,19,27),
+        BackgroundTop=Color3.fromRGB(31,30,45),
+        Surface=Color3.fromRGB(31,31,44),
+        SurfaceHover=Color3.fromRGB(44,44,62),
+        Track=Color3.fromRGB(48,48,68),
+        Text=Color3.fromRGB(238,238,248),
+        SubText=Color3.fromRGB(150,150,180),
+        Stroke=Color3.fromRGB(58,58,84),
+    },
+    blue={
+        Accent=Color3.fromRGB(65,145,255),
+        AccentSoft=Color3.fromRGB(120,180,255),
+        HasBackground=false,
+        Background=Color3.fromRGB(11,18,34),
+        BackgroundTop=Color3.fromRGB(16,28,52),
+        Surface=Color3.fromRGB(20,32,56),
+        SurfaceHover=Color3.fromRGB(30,46,78),
+        Track=Color3.fromRGB(36,52,84),
+        Text=Color3.fromRGB(230,240,255),
+        SubText=Color3.fromRGB(140,165,210),
+        Stroke=Color3.fromRGB(40,60,100),
+    },
+}
+local Theme={}
+for k,v in pairs(PresetThemes.purple) do Theme[k]=v end
+local ZvmUI={Theme=Theme}
+function ZvmUI.ApplyTheme(name)
+    local t=PresetThemes[name] or PresetThemes.purple
+    for k,v in pairs(t) do Theme[k]=v end
+end
+ZvmUI.ApplyTheme(THEME_NAME)
+
 local Animator={}
 Animator.__index=Animator
 local animators={}
@@ -1094,33 +1120,41 @@ local function stepAnimators(dt)
     dt=math.min(dt,1/30)
     local dead=nil
     for a in pairs(animators) do
-        if not a.Object or not a.Object.Parent then dead=dead or {} dead[#dead+1]=a continue end
-        if not a.Active then continue end
-        local moving=false
-        for i=1,#a.Springs do
-            local s=a.Springs[i]
-            local diff=s.Target-s.Value
-            if math.abs(diff)>0.00005 or math.abs(s.Velocity)>0.00005 then
-                local accel=diff*a.Stiffness-s.Velocity*a.Damping
-                s.Velocity=s.Velocity+accel*dt
-                s.Value=s.Value+s.Velocity*dt
-                moving=true
-            else
-                s.Value=s.Target s.Velocity=0
+        if not a.Object or not a.Object.Parent then
+            dead=dead or {}
+            dead[#dead+1]=a
+        elseif a.Active then
+            local moving=false
+            for i=1,#a.Springs do
+                local s=a.Springs[i]
+                local diff=s.Target-s.Value
+                if math.abs(diff)>0.00005 or math.abs(s.Velocity)>0.00005 then
+                    local accel=diff*a.Stiffness-s.Velocity*a.Damping
+                    s.Velocity=s.Velocity+accel*dt
+                    s.Value=s.Value+s.Velocity*dt
+                    moving=true
+                else
+                    s.Value=s.Target
+                    s.Velocity=0
+                end
             end
+            a:Write()
+            if not moving then a.Active=false end
         end
-        a:Write()
-        if not moving then a.Active=false end
     end
     if dead then for _,a in ipairs(dead) do animators[a]=nil end end
 end
 function Animator.new(object,property,stiffness,damping,clampMin)
     local self=setmetatable({},Animator)
-    self.Object=object self.Property=property
-    self.Stiffness=stiffness or 340 self.Damping=damping or 22
-    self.ClampMin=clampMin self.Active=false
+    self.Object=object
+    self.Property=property
+    self.Stiffness=stiffness or 340
+    self.Damping=damping or 22
+    self.ClampMin=clampMin
+    self.Active=false
     local value=object[property]
-    local kind=typeof(value) self.Kind=kind
+    local kind=typeof(value)
+    self.Kind=kind
     if kind=="number" then
         self.Springs={{Value=value,Target=value,Velocity=0}}
     elseif kind=="Color3" then
@@ -1148,35 +1182,58 @@ function Animator:Write()
 end
 function Animator:Set(target)
     local s=self.Springs
-    if self.Kind=="number" then s[1].Target=target
-    elseif self.Kind=="Color3" then s[1].Target=target.R s[2].Target=target.G s[3].Target=target.B
-    elseif self.Kind=="UDim2" then s[1].Target=target.X.Scale s[2].Target=target.X.Offset s[3].Target=target.Y.Scale s[4].Target=target.Y.Offset end
+    if self.Kind=="number" then
+        s[1].Target=target
+    elseif self.Kind=="Color3" then
+        s[1].Target=target.R s[2].Target=target.G s[3].Target=target.B
+    elseif self.Kind=="UDim2" then
+        s[1].Target=target.X.Scale s[2].Target=target.X.Offset s[3].Target=target.Y.Scale s[4].Target=target.Y.Offset
+    end
     self.Active=true
 end
 function Animator:Snap(target)
     self:Set(target)
     local s=self.Springs
     for i=1,#s do s[i].Value=s[i].Target s[i].Velocity=0 end
-    self:Write() self.Active=false
+    self:Write()
+    self.Active=false
 end
-local function createUICorner(parent,radius) local c=Instance.new("UICorner") c.CornerRadius=UDim.new(0,radius) c.Parent=parent return c end
+
+local function createUICorner(parent,radius)
+    local c=Instance.new("UICorner")
+    c.CornerRadius=UDim.new(0,radius)
+    c.Parent=parent
+    return c
+end
 local function createUIStroke(parent,color,thickness,transparency)
     local s=Instance.new("UIStroke")
-    s.Color=color or Theme.Stroke s.Thickness=thickness or 1 s.Transparency=transparency or 0
-    s.ApplyStrokeMode=Enum.ApplyStrokeMode.Border s.Parent=parent return s
+    s.Color=color or Theme.Stroke
+    s.Thickness=thickness or 1
+    s.Transparency=transparency or 0
+    s.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
+    s.Parent=parent
+    return s
 end
 local function createBall(parent,size,colorA,colorB)
     local ball=Instance.new("Frame")
-    ball.Size=UDim2.fromOffset(size,size) ball.AnchorPoint=Vector2.new(0.5,0.5)
-    ball.BackgroundColor3=colorA ball.BorderSizePixel=0 ball.ZIndex=500 ball.Parent=parent
+    ball.Size=UDim2.fromOffset(size,size)
+    ball.AnchorPoint=Vector2.new(0.5,0.5)
+    ball.BackgroundColor3=colorA
+    ball.BorderSizePixel=0
+    ball.ZIndex=500
+    ball.Parent=parent
     createUICorner(ball,size)
-    local g=Instance.new("UIGradient") g.Color=ColorSequence.new(colorA,colorB) g.Rotation=45 g.Parent=ball
+    local g=Instance.new("UIGradient")
+    g.Color=ColorSequence.new(colorA,colorB)
+    g.Rotation=45
+    g.Parent=ball
     return ball
 end
 local function flyBalls(parent,origin,target,duration,onDone)
     local ballA=createBall(parent,24,Theme.Accent,Theme.AccentSoft)
     local ballB=createBall(parent,15,Theme.AccentSoft,Theme.Accent)
-    local elapsed=0 local conn
+    local elapsed=0
+    local conn
     conn=RunService.Heartbeat:Connect(function(dt)
         if not ballA.Parent or not ballB.Parent then conn:Disconnect() return end
         elapsed=elapsed+dt
@@ -1184,23 +1241,39 @@ local function flyBalls(parent,origin,target,duration,onDone)
         local t=1-(1-raw)^3
         local cx=origin.X+(target.X-origin.X)*t
         local cy=origin.Y+(target.Y-origin.Y)*t
-        local envelope=math.sin(raw*math.pi) local amp=54*envelope local spin=raw*math.pi*2.8
-        local ax=math.cos(spin)*amp local ay=math.sin(spin)*amp*0.55
+        local envelope=math.sin(raw*math.pi)
+        local amp=54*envelope
+        local spin=raw*math.pi*2.8
+        local ax=math.cos(spin)*amp
+        local ay=math.sin(spin)*amp*0.55
         ballA.Position=UDim2.fromOffset(cx+ax,cy+ay)
         ballB.Position=UDim2.fromOffset(cx-ax,cy-ay)
         local shrink=raw>0.82 and (1-(raw-0.82)/0.18) or 1
-        local sA=24*math.max(shrink,0.01) local sB=15*math.max(shrink,0.01)
-        ballA.Size=UDim2.fromOffset(sA,sA) ballB.Size=UDim2.fromOffset(sB,sB)
-        if raw>=1 then conn:Disconnect() ballA:Destroy() ballB:Destroy() if onDone then onDone() end end
+        ballA.Size=UDim2.fromOffset(24*math.max(shrink,0.01),24*math.max(shrink,0.01))
+        ballB.Size=UDim2.fromOffset(15*math.max(shrink,0.01),15*math.max(shrink,0.01))
+        if raw>=1 then
+            conn:Disconnect()
+            ballA:Destroy()
+            ballB:Destroy()
+            if onDone then onDone() end
+        end
     end)
 end
 local function makeTitleButton(parent,text,xOffset,hoverColor)
     local btn=Instance.new("TextButton")
-    btn.Size=UDim2.fromOffset(30,30) btn.Position=UDim2.new(1,xOffset,0,17)
-    btn.BackgroundColor3=Theme.Surface btn.Text=text btn.TextColor3=Theme.SubText
-    btn.TextSize=13 btn.Font=Enum.Font.GothamBold btn.AutoButtonColor=false btn.BorderSizePixel=0
-    btn.Parent=parent createUICorner(btn,10)
-    local scale=Instance.new("UIScale") scale.Parent=btn
+    btn.Size=UDim2.fromOffset(30,30)
+    btn.Position=UDim2.new(1,xOffset,0,17)
+    btn.BackgroundColor3=Theme.Surface
+    btn.Text=text
+    btn.TextColor3=Theme.SubText
+    btn.TextSize=13
+    btn.Font=Enum.Font.GothamBold
+    btn.AutoButtonColor=false
+    btn.BorderSizePixel=0
+    btn.Parent=parent
+    createUICorner(btn,10)
+    local scale=Instance.new("UIScale")
+    scale.Parent=btn
     local scaleAnim=Animator.new(scale,"Scale",620,14)
     local bgAnim=Animator.new(btn,"BackgroundColor3",340,24)
     local colorAnim=Animator.new(btn,"TextColor3",340,24)
@@ -1210,10 +1283,12 @@ local function makeTitleButton(parent,text,xOffset,hoverColor)
     btn.MouseButton1Up:Connect(function() scaleAnim:Set(1) end)
     return btn
 end
+
 local Window={}
 Window.__index=Window
 function Window:_registerText(target,value,property,transform)
-    property=property or "Text" transform=transform or function(s) return s end
+    property=property or "Text"
+    transform=transform or function(s) return s end
     if type(value)=="table" then
         table.insert(self._localizers,{target=target,value=value,property=property,transform=transform})
         target[property]=transform(value[self._locale] or value.en or value.zh or "")
@@ -1229,13 +1304,17 @@ function Window:SetLocale(locale)
             e.target[e.property]=e.transform(e.value[locale] or e.value.en or e.value.zh or "")
         end
     end
-    if self._langButton and self._langButton.Parent then self._langButton.Text=(locale=="zh") and "中" or "EN" end
+    if self._langButton and self._langButton.Parent then
+        self._langButton.Text=(locale=="zh") and "中" or "EN"
+    end
     if self._onLocaleChange then self._onLocaleChange(locale) end
 end
 function Window:_register(element)
     self._index=self._index+1
     element.LayoutOrder=self._index
-    local scale=Instance.new("UIScale") scale.Scale=0.8 scale.Parent=element
+    local scale=Instance.new("UIScale")
+    scale.Scale=0.8
+    scale.Parent=element
     local anim=Animator.new(scale,"Scale",560,15)
     task.delay(self._index*0.03,function() if element.Parent then anim:Set(1) end end)
     return anim
@@ -1244,41 +1323,74 @@ function Window:Tab(options)
     options=options or {}
     local tabId=options.Id or tostring(math.random(1,100000))
     local page=Instance.new("ScrollingFrame")
-    page.Size=UDim2.fromScale(1,1) page.BackgroundTransparency=1 page.BorderSizePixel=0
-    page.ScrollBarThickness=3 page.ScrollBarImageColor3=Theme.Accent page.ScrollBarImageTransparency=0.5
-    page.CanvasSize=UDim2.new() page.AutomaticCanvasSize=Enum.AutomaticSize.Y
-    page.ScrollingDirection=Enum.ScrollingDirection.Y page.Visible=false page.Parent=self.ContentContainer
+    page.Size=UDim2.fromScale(1,1)
+    page.BackgroundTransparency=1
+    page.BorderSizePixel=0
+    page.ScrollBarThickness=3
+    page.ScrollBarImageColor3=Theme.Accent
+    page.ScrollBarImageTransparency=0.5
+    page.CanvasSize=UDim2.new()
+    page.AutomaticCanvasSize=Enum.AutomaticSize.Y
+    page.ScrollingDirection=Enum.ScrollingDirection.Y
+    page.Visible=false
+    page.Parent=self.ContentContainer
     self.Pages[tabId]=page
-    local layout=Instance.new("UIListLayout") layout.Padding=UDim.new(0,10) layout.SortOrder=Enum.SortOrder.LayoutOrder layout.Parent=page
+    local layout=Instance.new("UIListLayout")
+    layout.Padding=UDim.new(0,10)
+    layout.SortOrder=Enum.SortOrder.LayoutOrder
+    layout.Parent=page
     local pad=Instance.new("UIPadding")
-    pad.PaddingLeft=UDim.new(0,4) pad.PaddingRight=UDim.new(0,16) pad.PaddingTop=UDim.new(0,4) pad.PaddingBottom=UDim.new(0,20) pad.Parent=page
+    pad.PaddingLeft=UDim.new(0,4)
+    pad.PaddingRight=UDim.new(0,16)
+    pad.PaddingTop=UDim.new(0,4)
+    pad.PaddingBottom=UDim.new(0,20)
+    pad.Parent=page
     if not self._pageAnimCache[tabId] then
-        local ps=Instance.new("UIScale") ps.Parent=page
+        local ps=Instance.new("UIScale")
+        ps.Parent=page
         self._pageAnimCache[tabId]={Scale=Animator.new(ps,"Scale",500,20),Pos=Animator.new(page,"Position",500,20)}
     end
     local tabBtn=Instance.new("TextButton")
-    tabBtn.Size=UDim2.new(1,-16,0,42) tabBtn.BackgroundTransparency=1 tabBtn.Text="" tabBtn.AutoButtonColor=false
-    tabBtn.Parent=self.TabButtonsContainer createUICorner(tabBtn,10)
+    tabBtn.Size=UDim2.new(1,-16,0,42)
+    tabBtn.BackgroundTransparency=1
+    tabBtn.Text=""
+    tabBtn.AutoButtonColor=false
+    tabBtn.Parent=self.TabButtonsContainer
+    createUICorner(tabBtn,10)
     local tabLabel=Instance.new("TextLabel")
-    tabLabel.Size=UDim2.fromScale(1,1) tabLabel.BackgroundTransparency=1 tabLabel.TextColor3=Theme.SubText
-    tabLabel.TextSize=14 tabLabel.Font=Enum.Font.GothamMedium tabLabel.TextXAlignment=Enum.TextXAlignment.Left tabLabel.Parent=tabBtn
-    local tp=Instance.new("UIPadding") tp.PaddingLeft=UDim.new(0,16) tp.Parent=tabLabel
+    tabLabel.Size=UDim2.fromScale(1,1)
+    tabLabel.BackgroundTransparency=1
+    tabLabel.TextColor3=Theme.SubText
+    tabLabel.TextSize=14
+    tabLabel.Font=Enum.Font.GothamMedium
+    tabLabel.TextXAlignment=Enum.TextXAlignment.Left
+    tabLabel.Parent=tabBtn
+    local tp=Instance.new("UIPadding")
+    tp.PaddingLeft=UDim.new(0,16)
+    tp.Parent=tabLabel
     self:_registerText(tabLabel,options.Text or "Tab")
-    self._tabCount=self._tabCount+1 tabBtn.LayoutOrder=self._tabCount
+    self._tabCount=self._tabCount+1
+    tabBtn.LayoutOrder=self._tabCount
     local textColorAnim=Animator.new(tabLabel,"TextColor3",340,24)
     local function updateHighlight(instant)
         if not tabBtn.Parent or not self.Sidebar.Parent then return end
         local targetY=tabBtn.AbsolutePosition.Y-self.Sidebar.AbsolutePosition.Y
-        if instant then self.TabHighlightAnim:Snap(UDim2.fromOffset(8,targetY))
-        else self.TabHighlightAnim:Set(UDim2.fromOffset(8,targetY)) end
+        if instant then
+            self.TabHighlightAnim:Snap(UDim2.fromOffset(8,targetY))
+        else
+            self.TabHighlightAnim:Set(UDim2.fromOffset(8,targetY))
+        end
     end
     tabBtn.MouseButton1Click:Connect(function()
         if self.ActiveTab==tabId then return end
         for id,p in pairs(self.Pages) do
-            p.Visible=false p.Position=UDim2.fromOffset(0,5)
+            p.Visible=false
+            p.Position=UDim2.fromOffset(0,5)
             if self._pageAnimCache[id] then self._pageAnimCache[id].Scale:Set(0.95) end
         end
-        page.Visible=true self.ActiveTab=tabId self.Content=page
+        page.Visible=true
+        self.ActiveTab=tabId
+        self.Content=page
         if self._pageAnimCache[tabId] then
             self._pageAnimCache[tabId].Scale:Set(1)
             self._pageAnimCache[tabId].Pos:Set(UDim2.fromOffset(0,0))
@@ -1286,11 +1398,15 @@ function Window:Tab(options)
         for _,ob in ipairs(self.TabButtonsContainer:GetChildren()) do
             if ob:IsA("TextButton") then
                 local lbl=ob:FindFirstChildOfClass("TextLabel")
-                if lbl then Animator.new(lbl,"TextColor3",340,24):Set(ob==tabBtn and Theme.Text or Theme.SubText) end
+                if lbl then
+                    Animator.new(lbl,"TextColor3",340,24):Set(ob==tabBtn and Theme.Text or Theme.SubText)
+                end
             end
         end
         updateHighlight(false)
-        if self.TabHighlight.BackgroundTransparency>0 then Animator.new(self.TabHighlight,"BackgroundTransparency",340,24):Set(0) end
+        if self.TabHighlight.BackgroundTransparency>0 then
+            Animator.new(self.TabHighlight,"BackgroundTransparency",340,24):Set(0)
+        end
     end)
     tabBtn.MouseEnter:Connect(function() if self.ActiveTab~=tabId then textColorAnim:Set(Theme.Text) end end)
     tabBtn.MouseLeave:Connect(function() if self.ActiveTab~=tabId then textColorAnim:Set(Theme.SubText) end end)
@@ -1299,7 +1415,8 @@ function Window:Tab(options)
             local conn
             conn=tabBtn:GetPropertyChangedSignal("AbsolutePosition"):Connect(function()
                 if tabBtn.AbsolutePosition.Y>0 then
-                    conn:Disconnect() updateHighlight(true)
+                    conn:Disconnect()
+                    updateHighlight(true)
                     tabBtn.MouseButton1Click:Fire()
                     self.TabHighlight.BackgroundTransparency=0
                 end
@@ -1312,15 +1429,24 @@ end
 function Window:Button(options)
     options=options or {}
     local button=Instance.new("TextButton")
-    button.Size=UDim2.new(1,0,0,42) button.BackgroundColor3=Theme.Surface
-    button.Text="" button.AutoButtonColor=false button.BorderSizePixel=0 button.Parent=self.Content
+    button.Size=UDim2.new(1,0,0,42)
+    button.BackgroundColor3=Theme.Surface
+    button.Text=""
+    button.AutoButtonColor=false
+    button.BorderSizePixel=0
+    button.Parent=self.Content
     createUICorner(button,12)
     button:SetAttribute("NoWindowDrag",true)
     local st=createUIStroke(button,Theme.Stroke,1)
     local label=Instance.new("TextLabel")
-    label.Size=UDim2.new(1,-28,1,0) label.Position=UDim2.fromOffset(16,0) label.BackgroundTransparency=1
-    label.TextColor3=Theme.Text label.TextSize=14 label.Font=Enum.Font.GothamMedium
-    label.TextXAlignment=Enum.TextXAlignment.Left label.Parent=button
+    label.Size=UDim2.new(1,-28,1,0)
+    label.Position=UDim2.fromOffset(16,0)
+    label.BackgroundTransparency=1
+    label.TextColor3=Theme.Text
+    label.TextSize=14
+    label.Font=Enum.Font.GothamMedium
+    label.TextXAlignment=Enum.TextXAlignment.Left
+    label.Parent=button
     self:_registerText(label,options.Text or "Button")
     local bgAnim=Animator.new(button,"BackgroundColor3",340,24)
     local stAnim=Animator.new(st,"Color",340,24)
@@ -1335,25 +1461,40 @@ end
 function Window:Toggle(options)
     options=options or {}
     local row=Instance.new("Frame")
-    row.Size=UDim2.new(1,0,0,44) row.BackgroundColor3=Theme.Surface row.BorderSizePixel=0
-    row.Active=true row.Parent=self.Content
+    row.Size=UDim2.new(1,0,0,44)
+    row.BackgroundColor3=Theme.Surface
+    row.BorderSizePixel=0
+    row.Active=true
+    row.Parent=self.Content
     createUICorner(row,12)
     row:SetAttribute("NoWindowDrag",true)
     local st=createUIStroke(row,Theme.Stroke,1)
     local label=Instance.new("TextLabel")
-    label.Size=UDim2.new(1,-96,1,0) label.Position=UDim2.fromOffset(16,0) label.BackgroundTransparency=1
-    label.TextColor3=Theme.Text label.TextSize=14 label.Font=Enum.Font.GothamMedium
-    label.TextXAlignment=Enum.TextXAlignment.Left label.Parent=row
+    label.Size=UDim2.new(1,-96,1,0)
+    label.Position=UDim2.fromOffset(16,0)
+    label.BackgroundTransparency=1
+    label.TextColor3=Theme.Text
+    label.TextSize=14
+    label.Font=Enum.Font.GothamMedium
+    label.TextXAlignment=Enum.TextXAlignment.Left
+    label.Parent=row
     self:_registerText(label,options.Text or "Toggle")
     local track=Instance.new("Frame")
-    track.Size=UDim2.fromOffset(46,24) track.Position=UDim2.new(1,-62,0.5,-12)
-    track.BackgroundColor3=Theme.Track track.BorderSizePixel=0 track.Parent=row
+    track.Size=UDim2.fromOffset(46,24)
+    track.Position=UDim2.new(1,-62,0.5,-12)
+    track.BackgroundColor3=Theme.Track
+    track.BorderSizePixel=0
+    track.Parent=row
     createUICorner(track,12)
     local knob=Instance.new("Frame")
-    knob.Size=UDim2.fromOffset(18,18) knob.Position=UDim2.fromOffset(3,3)
-    knob.BackgroundColor3=Theme.SubText knob.BorderSizePixel=0 knob.Parent=track
+    knob.Size=UDim2.fromOffset(18,18)
+    knob.Position=UDim2.fromOffset(3,3)
+    knob.BackgroundColor3=Theme.SubText
+    knob.BorderSizePixel=0
+    knob.Parent=track
     createUICorner(knob,9)
-    local knobScale=Instance.new("UIScale") knobScale.Parent=knob
+    local knobScale=Instance.new("UIScale")
+    knobScale.Parent=knob
     local bgAnim=Animator.new(row,"BackgroundColor3",340,24)
     local trackAnim=Animator.new(track,"BackgroundColor3",380,20)
     local knobPosAnim=Animator.new(knob,"Position",460,17)
@@ -1375,9 +1516,11 @@ function Window:Toggle(options)
     apply(value,true)
     row.InputBegan:Connect(function(input)
         if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
-            rowScaleAnim:Set(0.955) knobScaleAnim:Set(1.32)
+            rowScaleAnim:Set(0.955)
+            knobScaleAnim:Set(1.32)
             task.delay(0.11,function() if row.Parent then rowScaleAnim:Set(1) end if knob.Parent then knobScaleAnim:Set(1) end end)
-            value=not value apply(value,false)
+            value=not value
+            apply(value,false)
             if options.Callback then task.spawn(options.Callback,value) end
         end
     end)
@@ -1391,34 +1534,58 @@ function Window:Slider(options)
     local defaultValue=options.Default or minValue
     local suffix=options.Suffix or ""
     local container=Instance.new("Frame")
-    container.Size=UDim2.new(1,0,0,64) container.BackgroundColor3=Theme.Surface container.BorderSizePixel=0
-    container.Active=true container.Parent=self.Content
+    container.Size=UDim2.new(1,0,0,64)
+    container.BackgroundColor3=Theme.Surface
+    container.BorderSizePixel=0
+    container.Active=true
+    container.Parent=self.Content
     createUICorner(container,12)
     container:SetAttribute("NoWindowDrag",true)
     local st=createUIStroke(container,Theme.Stroke,1)
     local label=Instance.new("TextLabel")
-    label.Size=UDim2.new(1,-110,0,20) label.Position=UDim2.fromOffset(16,12) label.BackgroundTransparency=1
-    label.TextColor3=Theme.Text label.TextSize=14 label.Font=Enum.Font.GothamMedium
-    label.TextXAlignment=Enum.TextXAlignment.Left label.Parent=container
+    label.Size=UDim2.new(1,-110,0,20)
+    label.Position=UDim2.fromOffset(16,12)
+    label.BackgroundTransparency=1
+    label.TextColor3=Theme.Text
+    label.TextSize=14
+    label.Font=Enum.Font.GothamMedium
+    label.TextXAlignment=Enum.TextXAlignment.Left
+    label.Parent=container
     self:_registerText(label,options.Text or "Slider")
     local valueLabel=Instance.new("TextLabel")
-    valueLabel.Size=UDim2.new(0,90,0,20) valueLabel.Position=UDim2.new(1,-106,0,12) valueLabel.BackgroundTransparency=1
-    valueLabel.Text=tostring(defaultValue)..suffix valueLabel.TextColor3=Theme.AccentSoft
-    valueLabel.TextSize=14 valueLabel.Font=Enum.Font.GothamBold valueLabel.TextXAlignment=Enum.TextXAlignment.Right
+    valueLabel.Size=UDim2.new(0,90,0,20)
+    valueLabel.Position=UDim2.new(1,-106,0,12)
+    valueLabel.BackgroundTransparency=1
+    valueLabel.Text=tostring(defaultValue)..suffix
+    valueLabel.TextColor3=Theme.AccentSoft
+    valueLabel.TextSize=14
+    valueLabel.Font=Enum.Font.GothamBold
+    valueLabel.TextXAlignment=Enum.TextXAlignment.Right
     valueLabel.Parent=container
     local track=Instance.new("Frame")
-    track.Size=UDim2.new(1,-32,0,8) track.Position=UDim2.fromOffset(16,44)
-    track.BackgroundColor3=Theme.Track track.BorderSizePixel=0 track.Parent=container
+    track.Size=UDim2.new(1,-32,0,8)
+    track.Position=UDim2.fromOffset(16,44)
+    track.BackgroundColor3=Theme.Track
+    track.BorderSizePixel=0
+    track.Parent=container
     createUICorner(track,4)
     local fill=Instance.new("Frame")
-    fill.Size=UDim2.fromScale(0,1) fill.BackgroundColor3=Theme.Accent fill.BorderSizePixel=0 fill.Parent=track
+    fill.Size=UDim2.fromScale(0,1)
+    fill.BackgroundColor3=Theme.Accent
+    fill.BorderSizePixel=0
+    fill.Parent=track
     createUICorner(fill,4)
     local knob=Instance.new("Frame")
-    knob.Size=UDim2.fromOffset(18,18) knob.AnchorPoint=Vector2.new(0.5,0.5)
-    knob.Position=UDim2.new(0,0,0.5,0) knob.BackgroundColor3=Color3.fromRGB(255,255,255)
-    knob.BorderSizePixel=0 knob.ZIndex=3 knob.Parent=track
+    knob.Size=UDim2.fromOffset(18,18)
+    knob.AnchorPoint=Vector2.new(0.5,0.5)
+    knob.Position=UDim2.new(0,0,0.5,0)
+    knob.BackgroundColor3=Color3.fromRGB(255,255,255)
+    knob.BorderSizePixel=0
+    knob.ZIndex=3
+    knob.Parent=track
     createUICorner(knob,9)
-    local knobScale=Instance.new("UIScale") knobScale.Parent=knob
+    local knobScale=Instance.new("UIScale")
+    knobScale.Parent=knob
     local fillAnim=Animator.new(fill,"Size",720,46)
     local knobAnim=Animator.new(knob,"Position",720,46)
     local knobScaleAnim=Animator.new(knobScale,"Scale",520,14)
@@ -1428,9 +1595,11 @@ function Window:Slider(options)
         value=math.clamp(value,minValue,maxValue)
         local rel=(maxValue==minValue) and 0 or (value-minValue)/(maxValue-minValue)
         if instant then
-            fillAnim:Snap(UDim2.fromScale(rel,1)) knobAnim:Snap(UDim2.new(rel,0,0.5,0))
+            fillAnim:Snap(UDim2.fromScale(rel,1))
+            knobAnim:Snap(UDim2.new(rel,0,0.5,0))
         else
-            fillAnim:Set(UDim2.fromScale(rel,1)) knobAnim:Set(UDim2.new(rel,0,0.5,0))
+            fillAnim:Set(UDim2.fromScale(rel,1))
+            knobAnim:Set(UDim2.new(rel,0,0.5,0))
         end
         valueLabel.Text=tostring(math.floor(value*10+0.5)/10)..suffix
         if options.Callback then task.spawn(options.Callback,value) end
@@ -1442,7 +1611,9 @@ function Window:Slider(options)
     end
     container.InputBegan:Connect(function(input)
         if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
-            dragging=true knobScaleAnim:Set(1.36) fromX(input.Position.X)
+            dragging=true
+            knobScaleAnim:Set(1.36)
+            fromX(input.Position.X)
         end
     end)
     local changedConn=UserInputService.InputChanged:Connect(function(input)
@@ -1462,9 +1633,13 @@ end
 function Window:Label(options)
     options=options or {}
     local label=Instance.new("TextLabel")
-    label.Size=UDim2.new(1,0,0,24) label.BackgroundTransparency=1
-    label.TextColor3=options.Color or Theme.SubText label.TextSize=options.TextSize or 13
-    label.Font=Enum.Font.GothamMedium label.TextXAlignment=Enum.TextXAlignment.Left label.Parent=self.Content
+    label.Size=UDim2.new(1,0,0,24)
+    label.BackgroundTransparency=1
+    label.TextColor3=options.Color or Theme.SubText
+    label.TextSize=options.TextSize or 13
+    label.Font=Enum.Font.GothamMedium
+    label.TextXAlignment=Enum.TextXAlignment.Left
+    label.Parent=self.Content
     self:_registerText(label,options.Text or "Label")
     self:_register(label)
     return label
@@ -1472,14 +1647,22 @@ end
 function Window:Section(options)
     options=options or {}
     local frame=Instance.new("Frame")
-    frame.Size=UDim2.new(1,0,0,28) frame.BackgroundTransparency=1 frame.Parent=self.Content
+    frame.Size=UDim2.new(1,0,0,28)
+    frame.BackgroundTransparency=1
+    frame.Parent=self.Content
     local label=Instance.new("TextLabel")
-    label.Size=UDim2.fromScale(1,1) label.BackgroundTransparency=1 label.TextColor3=Theme.SubText
-    label.TextSize=11 label.Font=Enum.Font.GothamBold label.TextXAlignment=Enum.TextXAlignment.Left label.Parent=frame
+    label.Size=UDim2.fromScale(1,1)
+    label.BackgroundTransparency=1
+    label.TextColor3=Theme.SubText
+    label.TextSize=11
+    label.Font=Enum.Font.GothamBold
+    label.TextXAlignment=Enum.TextXAlignment.Left
+    label.Parent=frame
     self:_registerText(label,options.Text or "SECTION","Text",string.upper)
     self:_register(frame)
     return frame
 end
+
 function ZvmUI.CreateWindow(config)
     config=config or {}
     local titleText=config.Title or {en="ZvmUI",zh="ZvmUI"}
@@ -1489,64 +1672,110 @@ function ZvmUI.CreateWindow(config)
     local playerGui=LP:FindFirstChildOfClass("PlayerGui") or LP:WaitForChild("PlayerGui",10)
     if not playerGui then error("PlayerGui not available") end
     local gui=Instance.new("ScreenGui")
-    gui.Name="ZvmUI" gui.ResetOnSpawn=false gui.IgnoreGuiInset=true
-    gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling gui.DisplayOrder=999 gui.Parent=playerGui
+    gui.Name="ZvmUI"
+    gui.ResetOnSpawn=false
+    gui.IgnoreGuiInset=true
+    gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling
+    gui.DisplayOrder=999
+    gui.Parent=playerGui
     local root=Instance.new("Frame")
-    root.AnchorPoint=Vector2.new(0.5,0.5) root.Position=UDim2.fromScale(0.5,0.5)
-    root.Size=windowSize root.BackgroundTransparency=1 root.Parent=gui
-    local rootScale=Instance.new("UIScale") rootScale.Scale=0 rootScale.Parent=root
+    root.AnchorPoint=Vector2.new(0.5,0.5)
+    root.Position=UDim2.fromScale(0.5,0.5)
+    root.Size=windowSize
+    root.BackgroundTransparency=1
+    root.Parent=gui
+    local rootScale=Instance.new("UIScale")
+    rootScale.Scale=0
+    rootScale.Parent=root
     local rootScaleAnim=Animator.new(rootScale,"Scale",220,15,0)
-    local dragPulse=Instance.new("UIScale") dragPulse.Scale=1 dragPulse.Parent=root
+    local dragPulse=Instance.new("UIScale")
+    dragPulse.Scale=1
+    dragPulse.Parent=root
     local dragPulseAnim=Animator.new(dragPulse,"Scale",480,18)
     local main=Instance.new("Frame")
-    main.Size=UDim2.fromScale(1,1) main.BackgroundColor3=Theme.Background
-    main.BorderSizePixel=0 main.ClipsDescendants=true main.Parent=root
-    createUICorner(main,18) createUIStroke(main,Theme.Stroke,1)
+    main.Size=UDim2.fromScale(1,1)
+    main.BackgroundColor3=Theme.Background
+    main.BorderSizePixel=0
+    main.ClipsDescendants=true
+    main.Parent=root
+    createUICorner(main,18)
+    createUIStroke(main,Theme.Stroke,1)
     local bgImg
-    if config.Background then
+    if config.Background and Theme.HasBackground then
         bgImg=Instance.new("ImageLabel")
         bgImg.Name="ZvmBackground"
-        bgImg.Size=UDim2.fromScale(1,1) bgImg.BackgroundTransparency=1
+        bgImg.Size=UDim2.fromScale(1,1)
+        bgImg.BackgroundTransparency=1
         bgImg.Image=config.Background
         bgImg.ImageTransparency=config.BackgroundTransparency or 0.35
-        bgImg.ScaleType=Enum.ScaleType.Crop bgImg.ZIndex=0 bgImg.Parent=main
+        bgImg.ScaleType=Enum.ScaleType.Crop
+        bgImg.ZIndex=0
+        bgImg.Parent=main
         createUICorner(bgImg,18)
         bgImg.Visible=(config.BackgroundEnabled==true)
     end
     local bgG=Instance.new("UIGradient")
     bgG.Color=ColorSequence.new({ColorSequenceKeypoint.new(0,Theme.BackgroundTop),ColorSequenceKeypoint.new(1,Theme.Background)})
-    bgG.Rotation=90 bgG.Parent=main
+    bgG.Rotation=90
+    bgG.Parent=main
     local titleBar=Instance.new("Frame")
-    titleBar.Size=UDim2.new(1,0,0,64) titleBar.BackgroundTransparency=1 titleBar.Parent=main
+    titleBar.Size=UDim2.new(1,0,0,64)
+    titleBar.BackgroundTransparency=1
+    titleBar.Parent=main
     local accentBar=Instance.new("Frame")
-    accentBar.Size=UDim2.fromOffset(3,26) accentBar.Position=UDim2.fromOffset(14,20)
-    accentBar.BackgroundColor3=Theme.Accent accentBar.BorderSizePixel=0 accentBar.Parent=titleBar
+    accentBar.Size=UDim2.fromOffset(3,26)
+    accentBar.Position=UDim2.fromOffset(14,20)
+    accentBar.BackgroundColor3=Theme.Accent
+    accentBar.BorderSizePixel=0
+    accentBar.Parent=titleBar
     createUICorner(accentBar,2)
     local titleLabel=Instance.new("TextLabel")
-    titleLabel.Position=UDim2.fromOffset(26,14) titleLabel.Size=UDim2.new(1,-156,0,22) titleLabel.BackgroundTransparency=1
-    titleLabel.TextColor3=Theme.Text titleLabel.TextSize=17 titleLabel.Font=Enum.Font.GothamBold
-    titleLabel.TextXAlignment=Enum.TextXAlignment.Left titleLabel.Parent=titleBar
+    titleLabel.Position=UDim2.fromOffset(26,14)
+    titleLabel.Size=UDim2.new(1,-156,0,22)
+    titleLabel.BackgroundTransparency=1
+    titleLabel.TextColor3=Theme.Text
+    titleLabel.TextSize=17
+    titleLabel.Font=Enum.Font.GothamBold
+    titleLabel.TextXAlignment=Enum.TextXAlignment.Left
+    titleLabel.Parent=titleBar
     local subtitleLabel=Instance.new("TextLabel")
-    subtitleLabel.Position=UDim2.fromOffset(26,36) subtitleLabel.Size=UDim2.new(1,-156,0,16) subtitleLabel.BackgroundTransparency=1
-    subtitleLabel.TextColor3=Theme.SubText subtitleLabel.TextSize=12 subtitleLabel.Font=Enum.Font.Gotham
-    subtitleLabel.TextXAlignment=Enum.TextXAlignment.Left subtitleLabel.Parent=titleBar
+    subtitleLabel.Position=UDim2.fromOffset(26,36)
+    subtitleLabel.Size=UDim2.new(1,-156,0,16)
+    subtitleLabel.BackgroundTransparency=1
+    subtitleLabel.TextColor3=Theme.SubText
+    subtitleLabel.TextSize=12
+    subtitleLabel.Font=Enum.Font.Gotham
+    subtitleLabel.TextXAlignment=Enum.TextXAlignment.Left
+    subtitleLabel.Parent=titleBar
     local langButton=makeTitleButton(titleBar,"EN",-116,Theme.Accent)
     local minimizeButton=makeTitleButton(titleBar,"−",-80,Theme.SurfaceHover)
     local closeButton=makeTitleButton(titleBar,"X",-44,Color3.fromRGB(90,40,60))
     local sidebar=Instance.new("Frame")
-    sidebar.Size=UDim2.new(0,140,1,-80) sidebar.Position=UDim2.fromOffset(12,64) sidebar.BackgroundTransparency=1 sidebar.Parent=main
+    sidebar.Size=UDim2.new(0,140,1,-80)
+    sidebar.Position=UDim2.fromOffset(12,64)
+    sidebar.BackgroundTransparency=1
+    sidebar.Parent=main
     local tabButtonsContainer=Instance.new("Frame")
-    tabButtonsContainer.Size=UDim2.fromScale(1,1) tabButtonsContainer.BackgroundTransparency=1
-    tabButtonsContainer.ZIndex=2 tabButtonsContainer.Parent=sidebar
+    tabButtonsContainer.Size=UDim2.fromScale(1,1)
+    tabButtonsContainer.BackgroundTransparency=1
+    tabButtonsContainer.ZIndex=2
+    tabButtonsContainer.Parent=sidebar
     local sidebarLayout=Instance.new("UIListLayout")
-    sidebarLayout.Padding=UDim.new(0,8) sidebarLayout.HorizontalAlignment=Enum.HorizontalAlignment.Center sidebarLayout.Parent=tabButtonsContainer
+    sidebarLayout.Padding=UDim.new(0,8)
+    sidebarLayout.HorizontalAlignment=Enum.HorizontalAlignment.Center
+    sidebarLayout.Parent=tabButtonsContainer
     local contentContainer=Instance.new("Frame")
-    contentContainer.Size=UDim2.new(1,-168,1,-80) contentContainer.Position=UDim2.fromOffset(164,64)
-    contentContainer.BackgroundTransparency=1 contentContainer.Parent=main
+    contentContainer.Size=UDim2.new(1,-168,1,-80)
+    contentContainer.Position=UDim2.fromOffset(164,64)
+    contentContainer.BackgroundTransparency=1
+    contentContainer.Parent=main
     local tabHighlight=Instance.new("Frame")
-    tabHighlight.Size=UDim2.new(1,-16,0,42) tabHighlight.Position=UDim2.fromOffset(8,8)
-    tabHighlight.BackgroundColor3=Theme.Accent tabHighlight.BackgroundTransparency=1
-    tabHighlight.ZIndex=1 tabHighlight.Parent=sidebar
+    tabHighlight.Size=UDim2.new(1,-16,0,42)
+    tabHighlight.Position=UDim2.fromOffset(8,8)
+    tabHighlight.BackgroundColor3=Theme.Accent
+    tabHighlight.BackgroundTransparency=1
+    tabHighlight.ZIndex=1
+    tabHighlight.Parent=sidebar
     createUICorner(tabHighlight,10)
     local tabHighlightAnim=Animator.new(tabHighlight,"Position",400,22)
     local window=setmetatable({Gui=gui,Root=root,Main=main,Sidebar=sidebar,TabButtonsContainer=tabButtonsContainer,ContentContainer=contentContainer,TabHighlight=tabHighlight,TabHighlightAnim=tabHighlightAnim,Pages={},ActiveTab=nil,Content=nil,_index=0,_tabCount=0,_pageAnimCache={},_locale=initialLocale,_localizers={},_langButton=langButton,_rootScaleAnim=rootScaleAnim,_connections={},_scaleGrip=nil,_dragPulse=dragPulse,_dragPulseAnim=dragPulseAnim,_backgroundImage=bgImg},Window)
@@ -1554,22 +1783,40 @@ function ZvmUI.CreateWindow(config)
     window:_registerText(subtitleLabel,subtitleText)
     langButton.Text=(initialLocale=="zh") and "中" or "EN"
     local pill=Instance.new("Frame")
-    pill.Name="MinimizedPill" pill.Size=UDim2.fromOffset(180,44)
-    pill.AnchorPoint=Vector2.new(0.5,0) pill.Position=UDim2.new(0.5,0,0,16)
-    pill.BackgroundColor3=Theme.Surface pill.BorderSizePixel=0 pill.Visible=false
-    pill.Active=true pill.ZIndex=150 pill.Parent=gui
-    createUICorner(pill,22) createUIStroke(pill,Theme.Accent,1)
-    local pillScale=Instance.new("UIScale") pillScale.Parent=pill
+    pill.Name="MinimizedPill"
+    pill.Size=UDim2.fromOffset(180,44)
+    pill.AnchorPoint=Vector2.new(0.5,0)
+    pill.Position=UDim2.new(0.5,0,0,16)
+    pill.BackgroundColor3=Theme.Surface
+    pill.BorderSizePixel=0
+    pill.Visible=false
+    pill.Active=true
+    pill.ZIndex=150
+    pill.Parent=gui
+    createUICorner(pill,22)
+    createUIStroke(pill,Theme.Accent,1)
+    local pillScale=Instance.new("UIScale")
+    pillScale.Parent=pill
     local pillScaleAnim=Animator.new(pillScale,"Scale",280,13)
     local pillBgAnim=Animator.new(pill,"BackgroundColor3",340,24)
     local pillDot=Instance.new("Frame")
-    pillDot.Size=UDim2.fromOffset(10,10) pillDot.Position=UDim2.fromOffset(18,17)
-    pillDot.BackgroundColor3=Theme.Accent pillDot.BorderSizePixel=0 pillDot.ZIndex=151 pillDot.Parent=pill
+    pillDot.Size=UDim2.fromOffset(10,10)
+    pillDot.Position=UDim2.fromOffset(18,17)
+    pillDot.BackgroundColor3=Theme.Accent
+    pillDot.BorderSizePixel=0
+    pillDot.ZIndex=151
+    pillDot.Parent=pill
     createUICorner(pillDot,5)
     local pillLabel=Instance.new("TextLabel")
-    pillLabel.Size=UDim2.new(1,-50,1,0) pillLabel.Position=UDim2.fromOffset(38,0) pillLabel.BackgroundTransparency=1
-    pillLabel.TextColor3=Theme.Text pillLabel.TextSize=14 pillLabel.Font=Enum.Font.GothamMedium
-    pillLabel.TextXAlignment=Enum.TextXAlignment.Left pillLabel.ZIndex=151 pillLabel.Parent=pill
+    pillLabel.Size=UDim2.new(1,-50,1,0)
+    pillLabel.Position=UDim2.fromOffset(38,0)
+    pillLabel.BackgroundTransparency=1
+    pillLabel.TextColor3=Theme.Text
+    pillLabel.TextSize=14
+    pillLabel.Font=Enum.Font.GothamMedium
+    pillLabel.TextXAlignment=Enum.TextXAlignment.Left
+    pillLabel.ZIndex=151
+    pillLabel.Parent=pill
     window:_registerText(pillLabel,titleText)
     local minimized,animating,closing=false,false,false
     local savedCenter=Vector2.new(0,0)
@@ -1577,28 +1824,36 @@ function ZvmUI.CreateWindow(config)
     local function getPillCenter() return Vector2.new(gui.AbsoluteSize.X/2,16+22) end
     local function doMinimize()
         if minimized or animating or closing then return end
-        animating=true minimized=true
-        savedCenter=getRootCenter() local targetCenter=getPillCenter()
+        animating=true
+        minimized=true
+        savedCenter=getRootCenter()
+        local targetCenter=getPillCenter()
         rootScaleAnim:Set(0)
         if window._scaleGrip then window._scaleGrip.Visible=false end
         task.delay(0.06,function()
             if not gui.Parent then return end
             flyBalls(gui,savedCenter,targetCenter,0.6,function()
                 if not gui.Parent then return end
-                pill.Visible=true pillScaleAnim:Set(1) animating=false
+                pill.Visible=true
+                pillScaleAnim:Set(1)
+                animating=false
             end)
         end)
     end
     local function doRestore()
         if not minimized or animating or closing then return end
-        animating=true minimized=false
-        local startCenter=getPillCenter() local targetCenter=savedCenter
+        animating=true
+        minimized=false
+        local startCenter=getPillCenter()
+        local targetCenter=savedCenter
         pillScaleAnim:Set(0)
         task.delay(0.08,function()
             if not gui.Parent then return end
             flyBalls(gui,startCenter,targetCenter,0.6,function()
                 if not gui.Parent then return end
-                rootScaleAnim:Set(1) pill.Visible=false animating=false
+                rootScaleAnim:Set(1)
+                pill.Visible=false
+                animating=false
                 if window._scaleGrip then window._scaleGrip.Visible=true end
             end)
         end)
@@ -1608,32 +1863,59 @@ function ZvmUI.CreateWindow(config)
     pill.MouseLeave:Connect(function() pillBgAnim:Set(Theme.Surface) end)
     minimizeButton.MouseButton1Click:Connect(function() if minimized then doRestore() else doMinimize() end end)
     local confirmModal=Instance.new("Frame")
-    confirmModal.Size=UDim2.fromScale(1,1) confirmModal.BackgroundColor3=Color3.fromRGB(0,0,0)
-    confirmModal.BackgroundTransparency=1 confirmModal.Visible=false confirmModal.ZIndex=400 confirmModal.Parent=gui
+    confirmModal.Size=UDim2.fromScale(1,1)
+    confirmModal.BackgroundColor3=Color3.fromRGB(0,0,0)
+    confirmModal.BackgroundTransparency=1
+    confirmModal.Visible=false
+    confirmModal.ZIndex=400
+    confirmModal.Parent=gui
     local modalBox=Instance.new("Frame")
-    modalBox.Size=UDim2.fromOffset(260,140) modalBox.AnchorPoint=Vector2.new(0.5,0.5)
-    modalBox.Position=UDim2.fromScale(0.5,0.5) modalBox.BackgroundColor3=Theme.Surface
-    modalBox.BorderSizePixel=0 modalBox.ZIndex=401 modalBox.Parent=confirmModal
-    createUICorner(modalBox,16) createUIStroke(modalBox,Theme.Stroke,1)
-    local modalScale=Instance.new("UIScale") modalScale.Parent=modalBox
+    modalBox.Size=UDim2.fromOffset(260,140)
+    modalBox.AnchorPoint=Vector2.new(0.5,0.5)
+    modalBox.Position=UDim2.fromScale(0.5,0.5)
+    modalBox.BackgroundColor3=Theme.Surface
+    modalBox.BorderSizePixel=0
+    modalBox.ZIndex=401
+    modalBox.Parent=confirmModal
+    createUICorner(modalBox,16)
+    createUIStroke(modalBox,Theme.Stroke,1)
+    local modalScale=Instance.new("UIScale")
+    modalScale.Parent=modalBox
     local modalScaleAnim=Animator.new(modalScale,"Scale",380,18)
     local modalBgAnim=Animator.new(confirmModal,"BackgroundTransparency",340,24)
     local modalTitle=Instance.new("TextLabel")
-    modalTitle.Size=UDim2.new(1,0,0,40) modalTitle.Position=UDim2.fromOffset(0,15)
-    modalTitle.BackgroundTransparency=1 modalTitle.TextColor3=Theme.Text
-    modalTitle.TextSize=16 modalTitle.Font=Enum.Font.GothamBold modalTitle.ZIndex=402 modalTitle.Parent=modalBox
+    modalTitle.Size=UDim2.new(1,0,0,40)
+    modalTitle.Position=UDim2.fromOffset(0,15)
+    modalTitle.BackgroundTransparency=1
+    modalTitle.TextColor3=Theme.Text
+    modalTitle.TextSize=16
+    modalTitle.Font=Enum.Font.GothamBold
+    modalTitle.ZIndex=402
+    modalTitle.Parent=modalBox
     window:_registerText(modalTitle,{en="Close now?",zh="确定要关闭吗？"})
     local btnYes=Instance.new("TextButton")
-    btnYes.Size=UDim2.fromOffset(100,36) btnYes.Position=UDim2.fromOffset(30,80)
-    btnYes.BackgroundColor3=Theme.Accent btnYes.TextColor3=Theme.Text
-    btnYes.Font=Enum.Font.GothamBold btnYes.TextSize=14 btnYes.AutoButtonColor=false
-    btnYes.ZIndex=402 btnYes.Parent=modalBox createUICorner(btnYes,10)
+    btnYes.Size=UDim2.fromOffset(100,36)
+    btnYes.Position=UDim2.fromOffset(30,80)
+    btnYes.BackgroundColor3=Theme.Accent
+    btnYes.TextColor3=Theme.Text
+    btnYes.Font=Enum.Font.GothamBold
+    btnYes.TextSize=14
+    btnYes.AutoButtonColor=false
+    btnYes.ZIndex=402
+    btnYes.Parent=modalBox
+    createUICorner(btnYes,10)
     window:_registerText(btnYes,{en="Yes",zh="确定"})
     local btnNo=Instance.new("TextButton")
-    btnNo.Size=UDim2.fromOffset(100,36) btnNo.Position=UDim2.fromOffset(130,80)
-    btnNo.BackgroundColor3=Theme.BackgroundTop btnNo.TextColor3=Theme.SubText
-    btnNo.Font=Enum.Font.GothamBold btnNo.TextSize=14 btnNo.AutoButtonColor=false
-    btnNo.ZIndex=402 btnNo.Parent=modalBox createUICorner(btnNo,10)
+    btnNo.Size=UDim2.fromOffset(100,36)
+    btnNo.Position=UDim2.fromOffset(130,80)
+    btnNo.BackgroundColor3=Theme.BackgroundTop
+    btnNo.TextColor3=Theme.SubText
+    btnNo.Font=Enum.Font.GothamBold
+    btnNo.TextSize=14
+    btnNo.AutoButtonColor=false
+    btnNo.ZIndex=402
+    btnNo.Parent=modalBox
+    createUICorner(btnNo,10)
     window:_registerText(btnNo,{en="No",zh="取消"})
     local function openModal() confirmModal.Visible=true modalBgAnim:Set(0.6) modalScaleAnim:Set(1) end
     local function closeModal() modalBgAnim:Set(1) modalScaleAnim:Set(0) task.delay(0.3,function() confirmModal.Visible=false end) end
@@ -1641,11 +1923,14 @@ function ZvmUI.CreateWindow(config)
     btnNo.MouseButton1Click:Connect(closeModal)
     btnYes.MouseButton1Click:Connect(function()
         if closing then return end
-        closing=true confirmModal.Visible=false
-        rootScaleAnim.Stiffness=450 rootScaleAnim.Damping=22 rootScaleAnim:Set(0)
+        closing=true
+        confirmModal.Visible=false
+        rootScaleAnim.Stiffness=450
+        rootScaleAnim.Damping=22
+        rootScaleAnim:Set(0)
         saveElapsed()
         task.delay(0.6,function()
-            for _,c in ipairs(window._connections) do c:Disconnect() end
+            for _,c in ipairs(window._connections) do pcall(function() c:Disconnect() end) end
             if gui then gui:Destroy() end
         end)
     end)
@@ -1675,7 +1960,9 @@ function ZvmUI.CreateWindow(config)
         if minimized or closing then return end
         if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
             if startsOnNoDrag(input.Position) then return end
-            draggingAll=true dragStartPos=input.Position dragStartRoot=root.Position
+            draggingAll=true
+            dragStartPos=input.Position
+            dragStartRoot=root.Position
             dragPulseAnim:Set(1.018)
         end
     end))
@@ -1689,13 +1976,16 @@ function ZvmUI.CreateWindow(config)
     table.insert(window._connections,UserInputService.InputEnded:Connect(function(input)
         if not draggingAll then return end
         if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
-            draggingAll=false dragPulseAnim:Set(1)
+            draggingAll=false
+            dragPulseAnim:Set(1)
         end
     end))
     local dragging,dragStart,startPos=false,nil,nil
     table.insert(window._connections,titleBar.InputBegan:Connect(function(input)
         if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
-            dragging=true dragStart=input.Position startPos=root.Position
+            dragging=true
+            dragStart=input.Position
+            startPos=root.Position
             dragPulseAnim:Set(1.018)
         end
     end))
@@ -1714,112 +2004,153 @@ function ZvmUI.CreateWindow(config)
     rootScaleAnim:Set(1)
     return window
 end
+
 local function zvmPickPlayer(win,cb)
     local gui=win.Gui
-    local ZT=ZvmUI.Theme
     local overlay=new("TextButton",{Size=UD.fromScale(1,1),BackgroundColor3=Color3.new(0,0,0),BackgroundTransparency=1,Text="",AutoButtonColor=false,ZIndex=400,Parent=gui})
     tw(overlay,0.22,{BackgroundTransparency=0.55})
-    local box=new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UD.fromScale(.5,.5),Size=UD.fromOffset(240,300),BackgroundColor3=ZT.Surface,BorderSizePixel=0,ZIndex=401,Parent=overlay})
-    corner(box,14) stroke(box,ZT.Stroke,1)
-    local boxScale=Instance.new("UIScale") boxScale.Scale=0.85 boxScale.Parent=box
+    local box=new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UD.fromScale(.5,.5),Size=UD.fromOffset(240,300),BackgroundColor3=Theme.Surface,BorderSizePixel=0,ZIndex=401,Parent=overlay})
+    corner(box,14)
+    stroke(box,Theme.Stroke,1)
+    local boxScale=Instance.new("UIScale")
+    boxScale.Scale=0.85
+    boxScale.Parent=box
     tw(boxScale,0.3,{Scale=1},Enum.EasingStyle.Back)
-    local ttl=new("TextLabel",{Size=UD.new(1,0,0,44),BackgroundTransparency=1,TextColor3=ZT.Text,TextSize=15,Font=Enum.Font.GothamBold,ZIndex=402,Parent=box})
+    local ttl=new("TextLabel",{Size=UD.new(1,0,0,44),BackgroundTransparency=1,TextColor3=Theme.Text,TextSize=15,Font=Enum.Font.GothamBold,ZIndex=402,Parent=box})
     win:_registerText(ttl,{en="Select Player",zh="选择玩家"})
-    local sc=new("ScrollingFrame",{Position=UD.fromOffset(10,50),Size=UD.new(1,-20,1,-60),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=3,ScrollBarImageColor3=ZT.Accent,CanvasSize=UD.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y,ZIndex=402,Parent=box})
-    local lay=Instance.new("UIListLayout") lay.Padding=UDim.new(0,6) lay.SortOrder=Enum.SortOrder.LayoutOrder lay.Parent=sc
+    local sc=new("ScrollingFrame",{Position=UD.fromOffset(10,50),Size=UD.new(1,-20,1,-60),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=3,ScrollBarImageColor3=Theme.Accent,CanvasSize=UD.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y,ZIndex=402,Parent=box})
+    local lay=Instance.new("UIListLayout")
+    lay.Padding=UDim.new(0,6)
+    lay.SortOrder=Enum.SortOrder.LayoutOrder
+    lay.Parent=sc
     local idx=0
     for _,p in ipairs(Players:GetPlayers()) do
         if p~=LP then
             idx=idx+1
-            local b=new("TextButton",{Size=UD.new(1,0,0,32),BackgroundColor3=ZT.BackgroundTop,BorderSizePixel=0,Text="",AutoButtonColor=false,LayoutOrder=idx,ZIndex=403,Parent=sc})
+            local b=new("TextButton",{Size=UD.new(1,0,0,32),BackgroundColor3=Theme.BackgroundTop,BorderSizePixel=0,Text="",AutoButtonColor=false,LayoutOrder=idx,ZIndex=403,Parent=sc})
             corner(b,8)
-            new("TextLabel",{Size=UD.new(1,-16,1,0),Position=UD.fromOffset(8,0),BackgroundTransparency=1,Text=p.Name,TextColor3=ZT.Text,TextSize=13,Font=Enum.Font.GothamMedium,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=404,Parent=b})
-            b.MouseEnter:Connect(function() b.BackgroundColor3=ZT.SurfaceHover end)
-            b.MouseLeave:Connect(function() b.BackgroundColor3=ZT.BackgroundTop end)
+            new("TextLabel",{Size=UD.new(1,-16,1,0),Position=UD.fromOffset(8,0),BackgroundTransparency=1,Text=p.Name,TextColor3=Theme.Text,TextSize=13,Font=Enum.Font.GothamMedium,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=404,Parent=b})
+            b.MouseEnter:Connect(function() b.BackgroundColor3=Theme.SurfaceHover end)
+            b.MouseLeave:Connect(function() b.BackgroundColor3=Theme.BackgroundTop end)
             b.MouseButton1Click:Connect(function()
                 cb(p)
-                tw(overlay,0.2,{BackgroundTransparency=1}) tw(boxScale,0.2,{Scale=0.85})
+                tw(overlay,0.2,{BackgroundTransparency=1})
+                tw(boxScale,0.2,{Scale=0.85})
                 task.delay(0.22,function() overlay:Destroy() end)
             end)
         end
     end
     overlay.MouseButton1Click:Connect(function()
-        tw(overlay,0.2,{BackgroundTransparency=1}) tw(boxScale,0.2,{Scale=0.85})
+        tw(overlay,0.2,{BackgroundTransparency=1})
+        tw(boxScale,0.2,{Scale=0.85})
         task.delay(0.22,function() overlay:Destroy() end)
     end)
 end
 local function zvmColorRow(win,text,colors,idx,cb)
-    local ZT=ZvmUI.Theme
-    local row=new("Frame",{Size=UD.new(1,0,0,44),BackgroundColor3=ZT.Surface,BorderSizePixel=0,Parent=win.Content})
-    corner(row,12) stroke(row,ZT.Stroke,1) win:_register(row) row:SetAttribute("NoWindowDrag",true)
-    new("TextLabel",{Position=UD.fromOffset(16,0),Size=UD.new(1,-140,1,0),BackgroundTransparency=1,Text=text,TextColor3=ZT.Text,TextSize=14,Font=Enum.Font.GothamMedium,TextXAlignment=Enum.TextXAlignment.Left,Parent=row})
+    local row=new("Frame",{Size=UD.new(1,0,0,44),BackgroundColor3=Theme.Surface,BorderSizePixel=0,Parent=win.Content})
+    corner(row,12)
+    stroke(row,Theme.Stroke,1)
+    win:_register(row)
+    row:SetAttribute("NoWindowDrag",true)
+    new("TextLabel",{Position=UD.fromOffset(16,0),Size=UD.new(1,-140,1,0),BackgroundTransparency=1,Text=text,TextColor3=Theme.Text,TextSize=14,Font=Enum.Font.GothamMedium,TextXAlignment=Enum.TextXAlignment.Left,Parent=row})
     local btns={}
     local cur=idx
     for i,c in ipairs(colors) do
         local b=new("TextButton",{AnchorPoint=Vector2.new(1,.5),Position=UD.new(1,-16-(#colors-i)*28,.5,0),Size=UD.fromOffset(22,22),BackgroundColor3=c.Color,BorderSizePixel=0,Text="",AutoButtonColor=false,Parent=row})
-        corner(b,11) stroke(b,i==cur and ZT.Accent or ZT.Stroke,2,i==cur and 0 or 0.4)
+        corner(b,11)
+        stroke(b,i==cur and Theme.Accent or Theme.Stroke,2,i==cur and 0 or 0.4)
         btns[i]=b
         b.MouseButton1Click:Connect(function()
             if i==cur then return end
-            local old=cur cur=i
+            local old=cur
+            cur=i
             local os=btns[old]:FindFirstChildOfClass("UIStroke")
-            if os then os.Color=ZT.Stroke os.Transparency=0.4 end
+            if os then os.Color=Theme.Stroke os.Transparency=0.4 end
             local ns=btns[i]:FindFirstChildOfClass("UIStroke")
-            if ns then ns.Color=ZT.Accent ns.Transparency=0 end
+            if ns then ns.Color=Theme.Accent ns.Transparency=0 end
             cb(c.Color)
         end)
     end
     return row
 end
 local function zvmPlayerRow(win,text,onPick)
-    local ZT=ZvmUI.Theme
-    local row=new("Frame",{Size=UD.new(1,0,0,44),BackgroundColor3=ZT.Surface,BorderSizePixel=0,Parent=win.Content})
-    corner(row,12) stroke(row,ZT.Stroke,1) win:_register(row) row:SetAttribute("NoWindowDrag",true)
-    local lbl=new("TextLabel",{Position=UD.fromOffset(16,0),Size=UD.new(1,-110,1,0),BackgroundTransparency=1,Text=text,TextColor3=ZT.Text,TextSize=14,Font=Enum.Font.GothamMedium,TextXAlignment=Enum.TextXAlignment.Left,Parent=row})
-    local btn=new("TextButton",{AnchorPoint=Vector2.new(1,.5),Position=UD.new(1,-16,.5,0),Size=UD.fromOffset(70,28),BackgroundColor3=ZT.Accent,BorderSizePixel=0,TextColor3=ZT.Text,Font=Enum.Font.GothamBold,TextSize=13,AutoButtonColor=false,Parent=row})
-    corner(btn,8) win:_registerText(btn,{en="Pick",zh="选择"})
+    local row=new("Frame",{Size=UD.new(1,0,0,44),BackgroundColor3=Theme.Surface,BorderSizePixel=0,Parent=win.Content})
+    corner(row,12)
+    stroke(row,Theme.Stroke,1)
+    win:_register(row)
+    row:SetAttribute("NoWindowDrag",true)
+    local lbl=new("TextLabel",{Position=UD.fromOffset(16,0),Size=UD.new(1,-110,1,0),BackgroundTransparency=1,Text=text,TextColor3=Theme.Text,TextSize=14,Font=Enum.Font.GothamMedium,TextXAlignment=Enum.TextXAlignment.Left,Parent=row})
+    local btn=new("TextButton",{AnchorPoint=Vector2.new(1,.5),Position=UD.new(1,-16,.5,0),Size=UD.fromOffset(70,28),BackgroundColor3=Theme.Accent,BorderSizePixel=0,TextColor3=Theme.Text,Font=Enum.Font.GothamBold,TextSize=13,AutoButtonColor=false,Parent=row})
+    corner(btn,8)
+    win:_registerText(btn,{en="Pick",zh="选择"})
     btn.MouseButton1Click:Connect(function() zvmPickPlayer(win,onPick) end)
     return lbl
 end
+
 local function setUIStyle(target)
     if UI_STYLE==target then return end
     UI_STYLE=target
     Persist.set("UIStyle",target)
     notify("UI Style","Saved as "..(target=="zvm" and "ZvmUI" or "Classic")..". Reload to apply.")
 end
+
 local function showFitHint(win)
-    local ZT=ZvmUI.Theme
     local modal=new("Frame",{Size=UD.fromScale(1,1),BackgroundColor3=Color3.new(0,0,0),BackgroundTransparency=1,BorderSizePixel=0,ZIndex=350,Parent=win.Gui})
     tw(modal,0.3,{BackgroundTransparency=0.55})
-    local box=new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UD.fromScale(.5,.5),Size=UD.fromOffset(340,200),BackgroundColor3=ZT.Surface,BorderSizePixel=0,ZIndex=351,Parent=modal})
-    corner(box,16) stroke(box,ZT.Accent,1.5,0.2)
-    local boxScale=Instance.new("UIScale") boxScale.Scale=0.85 boxScale.Parent=box
+    local box=new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UD.fromScale(.5,.5),Size=UD.fromOffset(360,210),BackgroundColor3=Theme.Surface,BorderSizePixel=0,ZIndex=351,Parent=modal})
+    corner(box,16)
+    stroke(box,Theme.Accent,1.5,0.2)
+    local boxScale=Instance.new("UIScale")
+    boxScale.Scale=0.85
+    boxScale.Parent=box
     tw(boxScale,0.35,{Scale=1},Enum.EasingStyle.Back)
-    local ttl=new("TextLabel",{Position=UD.fromOffset(0,18),Size=UD.new(1,0,0,22),BackgroundTransparency=1,TextColor3=ZT.Text,TextSize=16,Font=Enum.Font.GothamBold,ZIndex=352,Parent=box})
+    local ttl=new("TextLabel",{Position=UD.fromOffset(0,18),Size=UD.new(1,0,0,22),BackgroundTransparency=1,TextColor3=Theme.Text,TextSize=16,Font=Enum.Font.GothamBold,ZIndex=352,Parent=box})
     win:_registerText(ttl,{en="UI Adaptation Notice",zh="UI 适配提示"})
-    local body=new("TextLabel",{Position=UD.fromOffset(20,48),Size=UD.new(1,-40,0,60),BackgroundTransparency=1,TextColor3=ZT.SubText,TextSize=12,Font=Enum.Font.Gotham,TextWrapped=true,TextYAlignment=Enum.TextYAlignment.Top,ZIndex=352,Parent=box})
+    local body=new("TextLabel",{Position=UD.fromOffset(20,50),Size=UD.new(1,-40,0,80),BackgroundTransparency=1,TextColor3=Theme.SubText,TextSize=12,Font=Enum.Font.Gotham,TextWrapped=true,TextYAlignment=Enum.TextYAlignment.Top,ZIndex=352,Parent=box})
     win:_registerText(body,{en="The UI may not fit your screen. Use the bottom-right circular grip to resize, or drag the window to reposition.",zh="当前界面可能存在适配问题。可在右下角圆形标志处手动调整大小，或直接拖动界面进行位置调整。"})
-    local okBtn=new("TextButton",{Position=UD.fromOffset(20,138),Size=UD.fromOffset(140,36),BackgroundColor3=ZT.Accent,BorderSizePixel=0,TextColor3=ZT.Text,Font=Enum.Font.GothamBold,TextSize=13,AutoButtonColor=false,ZIndex=352,Parent=box})
-    corner(okBtn,10) win:_registerText(okBtn,{en="Don't show again",zh="不再提醒"})
-    local cancel=new("TextButton",{Position=UD.fromOffset(180,138),Size=UD.fromOffset(140,36),BackgroundColor3=ZT.BackgroundTop,BorderSizePixel=0,TextColor3=ZT.Text,Font=Enum.Font.GothamBold,TextSize=13,AutoButtonColor=false,ZIndex=352,Parent=box})
-    corner(cancel,10) win:_registerText(cancel,{en="Got it",zh="知道了"})
+    local okBtn=new("TextButton",{Position=UD.fromOffset(20,148),Size=UD.fromOffset(150,36),BackgroundColor3=Theme.Accent,BorderSizePixel=0,TextColor3=Theme.Text,Font=Enum.Font.GothamBold,TextSize=13,AutoButtonColor=false,ZIndex=352,Parent=box})
+    corner(okBtn,10)
+    win:_registerText(okBtn,{en="Don't show again",zh="不再提醒"})
+    local cancel=new("TextButton",{Position=UD.fromOffset(190,148),Size=UD.fromOffset(150,36),BackgroundColor3=Theme.BackgroundTop,BorderSizePixel=0,TextColor3=Theme.Text,Font=Enum.Font.GothamBold,TextSize=13,AutoButtonColor=false,ZIndex=352,Parent=box})
+    corner(cancel,10)
+    win:_registerText(cancel,{en="Got it",zh="知道了"})
     local function close()
-        tw(modal,0.25,{BackgroundTransparency=1}) tw(boxScale,0.25,{Scale=0.85})
+        tw(modal,0.25,{BackgroundTransparency=1})
+        tw(boxScale,0.25,{Scale=0.85})
         task.delay(0.26,function() if modal.Parent then modal:Destroy() end end)
     end
     okBtn.MouseButton1Click:Connect(function() Persist.set("FitHintShown",true) HINT_SHOWN=true close() end)
     cancel.MouseButton1Click:Connect(close)
 end
-local function buildZvmUI()
-    local ZT=ZvmUI.Theme
+
+local activeWindow=nil
+local function rebuildZvmUI()
+    if activeWindow then
+        for _,c in ipairs(activeWindow._connections) do pcall(function() c:Disconnect() end) end
+        pcall(function() activeWindow.Gui:Destroy() end)
+        activeWindow=nil
+    end
+    task.defer(buildZvmUI)
+end
+local function switchTheme(name)
+    if THEME_NAME==name then return end
+    THEME_NAME=name
+    Persist.set("ZvmTheme",name)
+    Persist.flush()
+    ZvmUI.ApplyTheme(name)
+    rebuildZvmUI()
+end
+
+function buildZvmUI()
     local win=ZvmUI.CreateWindow({
         Title={en="VOID",zh="VOID"},
         Subtitle={en="V4 Release · ZvmUI",zh="V4 正式版 · ZvmUI"},
         Size=UDim2.fromOffset(600,480),
         Locale=UI_LOCALE,
         Background="rbxassetid://131769990624851",
-        BackgroundEnabled=BG_ENABLED,
+        BackgroundEnabled=(Theme.HasBackground and BG_ENABLED) or false,
     })
+    activeWindow=win
     local BASE_W,BASE_H=600,480
     local UI_MARGIN=24
     local ZVM_SCALE_KEY="ZvmUIScale"
@@ -1828,19 +2159,17 @@ local function buildZvmUI()
     local fitFrame=Instance.new("Frame")
     fitFrame.Name="ZvmFitFrame"
     fitFrame.Size=UDim2.fromScale(1,1)
-    fitFrame.Position=UDim2.fromOffset(0,0)
     fitFrame.BackgroundTransparency=1
     fitFrame.BorderSizePixel=0
     fitFrame.Parent=win.Root
     local fitScale=Instance.new("UIScale")
-    fitScale.Scale=1 fitScale.Parent=fitFrame
+    fitScale.Scale=1
+    fitScale.Parent=fitFrame
     win.Main.Parent=fitFrame
     local scaleGripPct
     local function computeMaxFit()
         local vp=CAM.ViewportSize
-        local availW=math.max(vp.X-UI_MARGIN*2,120)
-        local availH=math.max(vp.Y-UI_MARGIN*2,120)
-        return math.min(availW/BASE_W,availH/BASE_H)
+        return math.min(math.max(vp.X-UI_MARGIN*2,120)/BASE_W,math.max(vp.Y-UI_MARGIN*2,120)/BASE_H)
     end
     local function applyFit()
         local maxFit=computeMaxFit()
@@ -1861,22 +2190,42 @@ local function buildZvmUI()
     grip.AnchorPoint=Vector2.new(1,1)
     grip.Position=UDim2.new(1,-16,1,-16)
     grip.Size=UDim2.fromOffset(54,54)
-    grip.BackgroundColor3=ZT.Surface
+    grip.BackgroundColor3=Theme.Surface
     grip.BackgroundTransparency=0.05
-    grip.Text="" grip.AutoButtonColor=false grip.BorderSizePixel=0 grip.ZIndex=200 grip.Parent=win.Gui
+    grip.Text=""
+    grip.AutoButtonColor=false
+    grip.BorderSizePixel=0
+    grip.ZIndex=200
+    grip.Parent=win.Gui
     createUICorner(grip,27)
-    local gripStroke=createUIStroke(grip,ZT.Accent,1.5,0.2)
+    local gripStroke=createUIStroke(grip,Theme.Accent,1.5,0.2)
     local gripIcon=Instance.new("Frame")
-    gripIcon.Size=UDim2.fromOffset(16,16) gripIcon.AnchorPoint=Vector2.new(0.5,0.5)
-    gripIcon.Position=UDim2.fromScale(0.5,0.4) gripIcon.Rotation=45
-    gripIcon.BackgroundColor3=ZT.Accent gripIcon.BorderSizePixel=0 gripIcon.ZIndex=201 gripIcon.Parent=grip
+    gripIcon.Size=UDim2.fromOffset(16,16)
+    gripIcon.AnchorPoint=Vector2.new(0.5,0.5)
+    gripIcon.Position=UDim2.fromScale(0.5,0.4)
+    gripIcon.Rotation=45
+    gripIcon.BackgroundColor3=Theme.Accent
+    gripIcon.BorderSizePixel=0
+    gripIcon.ZIndex=201
+    gripIcon.Parent=grip
     createUICorner(gripIcon,3)
-    local gg=Instance.new("UIGradient") gg.Color=ColorSequence.new(ZT.Accent,ZT.AccentSoft) gg.Rotation=45 gg.Parent=gripIcon
+    local gg=Instance.new("UIGradient")
+    gg.Color=ColorSequence.new(Theme.Accent,Theme.AccentSoft)
+    gg.Rotation=45
+    gg.Parent=gripIcon
     local pctLabel=Instance.new("TextLabel")
-    pctLabel.Size=UDim2.new(1,0,0,16) pctLabel.Position=UDim2.new(0,0,1,-20) pctLabel.BackgroundTransparency=1
-    pctLabel.TextColor3=ZT.Text pctLabel.TextSize=11 pctLabel.Font=Enum.Font.GothamBold pctLabel.Text="100%" pctLabel.ZIndex=201 pctLabel.Parent=grip
+    pctLabel.Size=UDim2.new(1,0,0,16)
+    pctLabel.Position=UDim2.new(0,0,1,-20)
+    pctLabel.BackgroundTransparency=1
+    pctLabel.TextColor3=Theme.Text
+    pctLabel.TextSize=11
+    pctLabel.Font=Enum.Font.GothamBold
+    pctLabel.Text="100%"
+    pctLabel.ZIndex=201
+    pctLabel.Parent=grip
     scaleGripPct=pctLabel
-    local gripUScale=Instance.new("UIScale") gripUScale.Parent=grip
+    local gripUScale=Instance.new("UIScale")
+    gripUScale.Parent=grip
     local gripScaleAnim=Animator.new(gripUScale,"Scale",500,14)
     local draggingGrip=false
     local dragStartY=0
@@ -1884,8 +2233,11 @@ local function buildZvmUI()
     local lastTapTime=0
     grip.InputBegan:Connect(function(input)
         if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
-            draggingGrip=true dragStartY=input.Position.Y dragStartScale=zvmUserScale
-            gripScaleAnim:Set(1.15) tw(gripStroke,0.18,{Transparency=0})
+            draggingGrip=true
+            dragStartY=input.Position.Y
+            dragStartScale=zvmUserScale
+            gripScaleAnim:Set(1.15)
+            tw(gripStroke,0.18,{Transparency=0})
         end
     end)
     table.insert(win._connections,UserInputService.InputChanged:Connect(function(input)
@@ -1899,7 +2251,9 @@ local function buildZvmUI()
     table.insert(win._connections,UserInputService.InputEnded:Connect(function(input)
         if not draggingGrip then return end
         if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
-            draggingGrip=false gripScaleAnim:Set(1) tw(gripStroke,0.18,{Transparency=0.2})
+            draggingGrip=false
+            gripScaleAnim:Set(1)
+            tw(gripStroke,0.18,{Transparency=0.2})
             scheduleSaveScale(zvmUserScale)
         end
     end))
@@ -1908,26 +2262,43 @@ local function buildZvmUI()
     grip.MouseButton1Click:Connect(function()
         local now=tick()
         if now-lastTapTime<0.4 then
-            zvmUserScale=1.0 applyFit() scheduleSaveScale(1.0) lastTapTime=0
-            tw(grip,0.15,{BackgroundColor3=ZT.Accent}) tw(grip,0.35,{BackgroundColor3=ZT.Surface})
+            zvmUserScale=1.0
+            applyFit()
+            scheduleSaveScale(1.0)
+            lastTapTime=0
+            tw(grip,0.15,{BackgroundColor3=Theme.Accent})
+            tw(grip,0.35,{BackgroundColor3=Theme.Surface})
         else lastTapTime=now end
     end)
     win._scaleGrip=grip
     applyFit()
+
     win:Tab({Text={en="Home",zh="主要"}})
     win:Section({Text={en="Account",zh="账户"}})
     win:Label({Text="Player: "..LP.Name.."  |  UID: "..LP.UserId.."  |  AGE: "..LP.AccountAge.."D"})
-    local timeLbl=win:Label({Text="Total Usage: "..fmtTime(getTotalElapsed()),Color=ZT.AccentSoft})
+    local timeLbl=win:Label({Text="Total Usage: "..fmtTime(getTotalElapsed()),Color=Theme.AccentSoft})
     task.spawn(function() while timeLbl.Parent do timeLbl.Text="Total Usage: "..fmtTime(getTotalElapsed()) task.wait(1) end end)
     win:Section({Text={en="Performance",zh="性能"}})
     win:Toggle({Text={en="Show FPS / Ping",zh="显示 FPS / Ping"},Default=false,Callback=function(on) setPerfMonitorEnabled(on) end})
     win:Section({Text={en="Appearance",zh="外观"}})
-    win:Toggle({Text={en="Background Image",zh="背景图"},Default=BG_ENABLED,Callback=function(on)
-        BG_ENABLED=on Persist.set("ZvmBackgroundEnabled",on)
-        if win._backgroundImage then win._backgroundImage.Visible=on end
+    if THEME_NAME=="purple" then
+        win:Toggle({Text={en="Background Image",zh="背景图"},Default=BG_ENABLED,Callback=function(on)
+            BG_ENABLED=on
+            Persist.set("ZvmBackgroundEnabled",on)
+            if win._backgroundImage then win._backgroundImage.Visible=on end
+        end})
+    end
+    win:Label({Text={en="Choose theme. Purple: exclusive background image + dark base. Blue: minimalist, no image, deep blue base.",zh="选择主题色。紫色：专属背景图 + 深色底。蓝色：更简约，无背景图，深蓝底。"}})
+    win:Button({Text={en="Purple Theme",zh="紫色主题"},Callback=function()
+        if THEME_NAME=="purple" then notify("Theme","Already on Purple Theme") return end
+        switchTheme("purple")
+    end})
+    win:Button({Text={en="Blue Theme",zh="蓝色主题"},Callback=function()
+        if THEME_NAME=="blue" then notify("Theme","Already on Blue Theme") return end
+        switchTheme("blue")
     end})
     win:Section({Text={en="Memory & Settings",zh="记忆与设置"}})
-    win:Label({Text="Current UI: "..(UI_STYLE=="zvm" and "ZvmUI" or "Classic"),Color=ZT.AccentSoft})
+    win:Label({Text="Current UI: "..(UI_STYLE=="zvm" and "ZvmUI" or "Classic"),Color=Theme.AccentSoft})
     win:Label({Text="Drag the bottom-right circular grip to adjust size (up/down), double-tap to reset."})
     win:Button({Text={en="Save Memory Now",zh="手动保存记忆"},Callback=function()
         Persist.set("UIStyle",UI_STYLE)
@@ -1936,13 +2307,11 @@ local function buildZvmUI()
         Persist.set("ZvmUIScale",zvmUserScale)
         Persist.set("UILocale",UI_LOCALE)
         Persist.set("ZvmBackgroundEnabled",BG_ENABLED)
+        Persist.set("ZvmTheme",THEME_NAME)
         Persist.flush()
         if fileOK() then notify("Memory","Saved to local file") else notify("Memory","Saved to session memory") end
     end})
-    win:Button({Text={en="Reset All Features",zh="重置所有功能"},Callback=function()
-        closeAllFeatures()
-        notify("Reset","All features reset")
-    end})
+    win:Button({Text={en="Reset All Features",zh="重置所有功能"},Callback=function() closeAllFeatures() notify("Reset","All features reset") end})
     local clearBtn=win:Button({Text={en="Clear All Memory",zh="清空所有记忆"}})
     local clearLbl=clearBtn:FindFirstChildOfClass("TextLabel")
     local clearPending=false
@@ -1966,20 +2335,14 @@ local function buildZvmUI()
         end
     end)
     win:Toggle({Text={en="Use ZvmUI",zh="使用 ZvmUI 界面"},Default=(UI_STYLE=="zvm"),Callback=function(on) setUIStyle(on and "zvm" or "classic") end})
-    win:Toggle({Text={en="Load Screen",zh="启动加载界面"},Default=LOAD_SCREEN,Callback=function(on)
-        LOAD_SCREEN=on State.LoadScreenEnabled=on Persist.set("LoadScreenEnabled",on)
-    end})
+    win:Toggle({Text={en="Load Screen",zh="启动加载界面"},Default=LOAD_SCREEN,Callback=function(on) LOAD_SCREEN=on State.LoadScreenEnabled=on Persist.set("LoadScreenEnabled",on) end})
     win:Section({Text={en="Tools",zh="工具"}})
     local txBtn=win:Button({Text={en="TX Script Auto-Translate",zh="TX Script 全自动翻译"},Callback=function()
-        local ok,err=pcall(function()
-            loadstring(game:HttpGet("https://raw.githubusercontent.com/JsYb666/Item/refs/heads/main/Auto-language"))()
-        end)
+        local ok,err=pcall(function() loadstring(game:HttpGet("https://raw.githubusercontent.com/JsYb666/Item/refs/heads/main/Auto-language"))() end)
         if not ok then notify("TX Script","Load failed: "..tostring(err)) end
     end})
     txBtn.Visible=(UI_LOCALE=="zh")
-    win._onLocaleChange=function(loc)
-        if txBtn then txBtn.Visible=(loc=="zh") end
-    end
+    win._onLocaleChange=function(loc) if txBtn then txBtn.Visible=(loc=="zh") end end
     win:Toggle({Text={en="Edge Touch Lock",zh="屏幕防误触"},Default=false,Callback=function(on) setGuardEnabled(on) end})
     win:Slider({Text={en="Lock Range",zh="防误触范围"},Min=0,Max=200,Default=GuardZones.Size,Suffix=" px",Callback=function(v) flashGuardZones(v) end})
     win:Tab({Text={en="General",zh="通用"}})
@@ -2005,10 +2368,7 @@ local function buildZvmUI()
     win:Tab({Text={en="Exploit",zh="剥削"}})
     local targetLbl
     targetLbl=zvmPlayerRow(win,"Select Target",function(plr) TP_SelectedPlayer=plr targetLbl.Text="Selected: "..plr.Name end)
-    win:Button({Text={en="Teleport to Player",zh="传送到玩家"},Callback=function()
-        if not TP_SelectedPlayer then notify("Tip","Select a player first") return end
-        TeleportToPlayer(TP_SelectedPlayer)
-    end})
+    win:Button({Text={en="Teleport to Player",zh="传送到玩家"},Callback=function() if not TP_SelectedPlayer then notify("Tip","Select a player first") return end TeleportToPlayer(TP_SelectedPlayer) end})
     win:Toggle({Text={en="Loop Teleport",zh="循环传送"},Default=false,Callback=function(on)
         TP_Loop=on
         if on then
@@ -2032,16 +2392,8 @@ local function buildZvmUI()
             SpectatePlayer(TP_SelectedPlayer)
         else StopSpectateTP() end
     end})
-    win:Button({Text={en="Fling Once",zh="甩飞一次"},Callback=function()
-        if not TP_SelectedPlayer then notify("Tip","Select a player first") return end
-        SkidFling(TP_SelectedPlayer)
-    end})
-    win:Toggle({Text={en="Loop Fling",zh="循环甩飞"},Default=false,Callback=function(on)
-        if on then
-            if not TP_SelectedPlayer then notify("Tip","Select a player first") return end
-            StartFlingLoop(TP_SelectedPlayer)
-        else StopFlingLoop() end
-    end})
+    win:Button({Text={en="Fling Once",zh="甩飞一次"},Callback=function() if not TP_SelectedPlayer then notify("Tip","Select a player first") return end SkidFling(TP_SelectedPlayer) end})
+    win:Toggle({Text={en="Loop Fling",zh="循环甩飞"},Default=false,Callback=function(on) if on then if not TP_SelectedPlayer then notify("Tip","Select a player first") return end StartFlingLoop(TP_SelectedPlayer) else StopFlingLoop() end end})
     win:Toggle({Text={en="Spin",zh="人物自转"},Default=false,Callback=function(on) SpinEnabled=on if on then StartSpin() else StopSpin() end end})
     win:Slider({Text={en="Spin Speed",zh="旋转速度"},Min=1,Max=200,Default=5,Callback=function(v) SpinSpeed=v end})
     win:Tab({Text={en="Hitbox",zh="碰撞"}})
@@ -2092,472 +2444,228 @@ local function buildZvmUI()
         langModalOpen=true
         local lm=new("Frame",{Size=UD.fromScale(1,1),BackgroundColor3=Color3.new(0,0,0),BackgroundTransparency=1,BorderSizePixel=0,ZIndex=360,Parent=win.Gui})
         tw(lm,0.25,{BackgroundTransparency=0.55})
-        local lbox=new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UD.fromScale(.5,.5),Size=UD.fromOffset(300,180),BackgroundColor3=ZT.Surface,BorderSizePixel=0,ZIndex=361,Parent=lm})
-        corner(lbox,16) stroke(lbox,ZT.Accent,1.5,0.2)
-        local lbScale=Instance.new("UIScale") lbScale.Scale=0.85 lbScale.Parent=lbox
+        local lbox=new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UD.fromScale(.5,.5),Size=UD.fromOffset(300,180),BackgroundColor3=Theme.Surface,BorderSizePixel=0,ZIndex=361,Parent=lm})
+        corner(lbox,16)
+        stroke(lbox,Theme.Accent,1.5,0.2)
+        local lbScale=Instance.new("UIScale")
+        lbScale.Scale=0.85
+        lbScale.Parent=lbox
         tw(lbScale,0.3,{Scale=1},Enum.EasingStyle.Back)
-        local lttl=new("TextLabel",{Position=UD.fromOffset(0,20),Size=UD.new(1,0,0,20),BackgroundTransparency=1,TextColor3=ZT.Text,TextSize=15,Font=Enum.Font.GothamBold,ZIndex=362,Parent=lbox})
+        local lttl=new("TextLabel",{Position=UD.fromOffset(0,20),Size=UD.new(1,0,0,20),BackgroundTransparency=1,TextColor3=Theme.Text,TextSize=15,Font=Enum.Font.GothamBold,ZIndex=362,Parent=lbox})
         win:_registerText(lttl,{en="Save language change?",zh="确定保存语言更改吗？"})
-        local lbody=new("TextLabel",{Position=UD.fromOffset(20,48),Size=UD.new(1,-40,0,40),BackgroundTransparency=1,TextColor3=ZT.SubText,TextSize=12,Font=Enum.Font.Gotham,TextWrapped=true,TextYAlignment=Enum.TextYAlignment.Top,ZIndex=362,Parent=lbox})
+        local lbody=new("TextLabel",{Position=UD.fromOffset(20,48),Size=UD.new(1,-40,0,40),BackgroundTransparency=1,TextColor3=Theme.SubText,TextSize=12,Font=Enum.Font.Gotham,TextWrapped=true,TextYAlignment=Enum.TextYAlignment.Top,ZIndex=362,Parent=lbox})
         win:_registerText(lbody,{en="The new language will be applied on next load.",zh="新语言将在下次加载时生效。"})
-        local lOk=new("TextButton",{Position=UD.fromOffset(20,120),Size=UD.fromOffset(120,36),BackgroundColor3=ZT.Accent,BorderSizePixel=0,TextColor3=ZT.Text,Font=Enum.Font.GothamBold,TextSize=13,AutoButtonColor=false,ZIndex=362,Parent=lbox})
-        corner(lOk,10) win:_registerText(lOk,{en="Save",zh="保存"})
-        local lNo=new("TextButton",{Position=UD.fromOffset(160,120),Size=UD.fromOffset(120,36),BackgroundColor3=ZT.BackgroundTop,BorderSizePixel=0,TextColor3=ZT.Text,Font=Enum.Font.GothamBold,TextSize=13,AutoButtonColor=false,ZIndex=362,Parent=lbox})
-        corner(lNo,10) win:_registerText(lNo,{en="Cancel",zh="取消"})
+        local lOk=new("TextButton",{Position=UD.fromOffset(20,120),Size=UD.fromOffset(120,36),BackgroundColor3=Theme.Accent,BorderSizePixel=0,TextColor3=Theme.Text,Font=Enum.Font.GothamBold,TextSize=13,AutoButtonColor=false,ZIndex=362,Parent=lbox})
+        corner(lOk,10)
+        win:_registerText(lOk,{en="Save",zh="保存"})
+        local lNo=new("TextButton",{Position=UD.fromOffset(160,120),Size=UD.fromOffset(120,36),BackgroundColor3=Theme.BackgroundTop,BorderSizePixel=0,TextColor3=Theme.Text,Font=Enum.Font.GothamBold,TextSize=13,AutoButtonColor=false,ZIndex=362,Parent=lbox})
+        corner(lNo,10)
+        win:_registerText(lNo,{en="Cancel",zh="取消"})
         local function closeL()
-            tw(lm,0.22,{BackgroundTransparency=1}) tw(lbScale,0.22,{Scale=0.85})
+            tw(lm,0.22,{BackgroundTransparency=1})
+            tw(lbScale,0.22,{Scale=0.85})
             task.delay(0.24,function() if lm.Parent then lm:Destroy() end end)
         end
         lOk.MouseButton1Click:Connect(function()
-            UI_LOCALE=newLocale Persist.set("UILocale",newLocale) Persist.flush()
+            UI_LOCALE=newLocale
+            Persist.set("UILocale",newLocale)
+            Persist.flush()
             notify("Language","Saved. Will apply on next load.")
-            langModalOpen=false closeL()
+            langModalOpen=false
+            closeL()
         end)
         lNo.MouseButton1Click:Connect(function()
             win:SetLocale(UI_LOCALE)
-            langModalOpen=false closeL()
+            langModalOpen=false
+            closeL()
         end)
     end)
     if not HINT_SHOWN then task.delay(0.8,function() showFitHint(win) end) end
 end
+
 local function buildClassicUI()
-    local gui=new("ScreenGui",{Name="VoidUI",ResetOnSpawn=false,IgnoreGuiInset=true,ZIndexBehavior=Enum.ZIndexBehavior.Sibling,DisplayOrder=9999,Parent=PG})
-    local WIN_W,WIN_H=320,380
-    local mainHomePos=UD.fromOffset(math.max(8,(CAM.ViewportSize.X-WIN_W)/2),math.max(8,(CAM.ViewportSize.Y-WIN_H)/2))
-    local main=new("Frame",{Position=mainHomePos,Size=UD.fromOffset(WIN_W,WIN_H),BackgroundColor3=C.Bg,BorderSizePixel=0,Visible=true,Parent=gui})
-    corner(main,8)
-    new("ImageLabel",{Name="VoidBackground",Size=UD.fromScale(1,1),Position=UD.fromScale(0,0),BackgroundTransparency=1,Image="rbxassetid://131769990624851",ImageTransparency=0.35,ScaleType=Enum.ScaleType.Crop,ZIndex=0,Parent=main})
-    corner(main:FindFirstChild("VoidBackground"),8)
-    local mainStroke=stroke(main,C.Cyan,1,0.5)
-    techCorners(main,C.Cyan,14,2,0.1)
-    local mainScale=fitScale(main,WIN_W,30,0.75)
-    local topGrad=grad(new("Frame",{Size=UD.new(1,-24,0,2),Position=UD.new(0,12,0,0),BackgroundColor3=Color3.new(1,1,1),BorderSizePixel=0,Parent=main}),C.Cyan,C.Purple,0)
-    topGrad.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.5,0),NumberSequenceKeypoint.new(1,1)})
-    local titleBar=new("Frame",{Size=UD.new(1,0,0,32),BackgroundColor3=C.Panel,BackgroundTransparency=0.35,BorderSizePixel=0,Parent=main})
-    corner(titleBar,8)
-    new("Frame",{Position=UD.new(0,0,0,24),Size=UD.new(1,0,0,8),BackgroundColor3=C.Panel,BackgroundTransparency=0.35,BorderSizePixel=0,Parent=main})
-    local dragHandle=new("TextButton",{Size=UD.fromScale(1,1),BackgroundTransparency=1,Text="",AutoButtonColor=false,ZIndex=1,Parent=titleBar})
-    local logoMini=new("Frame",{Position=UD.fromOffset(10,9),Size=UD.fromOffset(14,14),BackgroundTransparency=1,Parent=titleBar})
-    local lmR=new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UD.fromScale(.5,.5),Size=UD.fromOffset(14,14),BackgroundTransparency=1,Parent=logoMini}) corner(lmR,7) stroke(lmR,C.Cyan,1.2,0.3)
-    local lmD=new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UD.fromScale(.5,.5),Size=UD.fromOffset(7,7),BackgroundColor3=C.Cyan,BorderSizePixel=0,Rotation=45,Parent=logoMini}) corner(lmD,1.5) grad(lmD,C.Cyan,C.Purple,45)
-    new("TextLabel",{Position=UD.fromOffset(30,0),Size=UD.new(1,-140,1,0),BackgroundTransparency=1,Text="VOID",TextColor3=C.Text,Font=Enum.Font.GothamBold,TextSize=12,TextXAlignment=Enum.TextXAlignment.Left,Parent=titleBar})
-    new("TextLabel",{Position=UD.fromOffset(72,0),Size=UD.fromOffset(60,32),BackgroundTransparency=1,Text="V4",TextColor3=C.Dim,Font=Enum.Font.Code,TextSize=9,TextXAlignment=Enum.TextXAlignment.Left,Parent=titleBar})
-    local onlineDot=new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UD.new(1,-88,.5,0),Size=UD.fromOffset(6,6),BackgroundColor3=C.Green,BorderSizePixel=0,Parent=titleBar}) corner(onlineDot,3)
-    new("TextLabel",{Position=UD.new(1,-78,.5,-5),Size=UD.fromOffset(28,10),BackgroundTransparency=1,Text="ONLINE",TextColor3=C.Green,Font=Enum.Font.Code,TextSize=8,TextXAlignment=Enum.TextXAlignment.Left,Parent=titleBar})
-    local minBtn=new("TextButton",{Position=UD.new(1,-38,0,7),Size=UD.fromOffset(14,14),BackgroundColor3=C.Panel2,BorderSizePixel=0,Text="",AutoButtonColor=false,ZIndex=5,Parent=titleBar}) corner(minBtn,3) stroke(minBtn,C.Line,1,0.4)
-    new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UD.fromScale(.5,.5),Size=UD.fromOffset(6,1.5),BackgroundColor3=C.Dim,BorderSizePixel=0,Parent=minBtn})
-    local closeBtn=new("TextButton",{Position=UD.new(1,-22,0,7),Size=UD.fromOffset(14,14),BackgroundColor3=C.Panel2,BorderSizePixel=0,Text="",AutoButtonColor=false,ZIndex=5,Parent=titleBar}) corner(closeBtn,3) stroke(closeBtn,C.Line,1,0.4)
-    new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UD.fromScale(.5,.5),Size=UD.fromOffset(6,1.5),Rotation=45,BackgroundColor3=C.Dim,BorderSizePixel=0,Parent=closeBtn})
-    new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UD.fromScale(.5,.5),Size=UD.fromOffset(6,1.5),Rotation=-45,BackgroundColor3=C.Dim,BorderSizePixel=0,Parent=closeBtn})
-    local tabs={"Home","General","Visual","Exploit","Hitbox","Aimbot"}
-    local tabCount=#tabs
-    local tabBar=new("Frame",{Position=UD.new(0,0,0,32),Size=UD.new(1,0,0,26),BackgroundColor3=C.Panel,BackgroundTransparency=0.35,BorderSizePixel=0,Parent=main})
-    new("Frame",{Position=UD.new(0,0,0,25),Size=UD.new(1,0,0,1),BackgroundColor3=C.Line,BackgroundTransparency=0.4,BorderSizePixel=0,Parent=tabBar})
-    local tabBtns={}
-    local tabHighlight=new("Frame",{Position=UD.fromOffset(0,23),Size=UD.new(1/tabCount,0,0,2),BackgroundColor3=C.Cyan,BorderSizePixel=0,Parent=tabBar}) grad(tabHighlight,C.Cyan,C.Purple,0)
-    for i,name in ipairs(tabs) do tabBtns[i]=new("TextButton",{Position=UD.new((i-1)/tabCount,0,0,0),Size=UD.new(1/tabCount,0,1,0),BackgroundTransparency=1,Text=name,TextColor3=(i==1) and C.Text or C.Dim,Font=Enum.Font.GothamBold,TextSize=10,AutoButtonColor=false,TextXAlignment=Enum.TextXAlignment.Center,Parent=tabBar}) end
-    local content=new("Frame",{Position=UD.new(0,0,0,58),Size=UD.new(1,0,1,-84),BackgroundTransparency=1,ClipsDescendants=true,Parent=main})
-    local pages={}
-    local pageCanvas={440,440,420,620,190,560}
-    for i=1,tabCount do
-        pages[i]=new("ScrollingFrame",{Position=UD.new(0,0,0,0),Size=UD.fromScale(1,1),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=3,ScrollBarImageColor3=C.Cyan,CanvasSize=UD.new(0,0,0,pageCanvas[i] or 300),ScrollingDirection=Enum.ScrollingDirection.Y,Visible=(i==1),Parent=content})
-    end
-    local resetToggles,resetSliders,resetColors={},{},{}
-    local function makeToggle(parent,y,label,desc,accent,default,cb,noReset)
-        local row=new("Frame",{Position=UD.fromOffset(10,y),Size=UD.new(1,-20,0,36),BackgroundColor3=C.Panel,BackgroundTransparency=0.15,BorderSizePixel=0,Parent=parent})
-        corner(row,5) stroke(row,C.Line,1,0.5)
-        local bar=new("Frame",{Position=UD.fromOffset(0,8),Size=UD.fromOffset(2,20),BackgroundColor3=C.Line,BorderSizePixel=0,Parent=row}) corner(bar,1)
-        new("TextLabel",{Position=UD.fromOffset(12,4),Size=UD.new(1,-90,0,14),BackgroundTransparency=1,Text=label,TextColor3=C.Text,Font=Enum.Font.GothamBold,TextSize=11,TextXAlignment=Enum.TextXAlignment.Left,Parent=row})
-        local dl=new("TextLabel",{Position=UD.fromOffset(12,19),Size=UD.new(1,-90,0,11),BackgroundTransparency=1,Text=desc,TextColor3=C.Dim,Font=Enum.Font.Code,TextSize=8,TextXAlignment=Enum.TextXAlignment.Left,Parent=row})
-        local track=new("Frame",{AnchorPoint=Vector2.new(1,.5),Position=UD.new(1,-12,.5,0),Size=UD.fromOffset(30,16),BackgroundColor3=C.Panel2,BorderSizePixel=0,Parent=row}) corner(track,8)
-        local ts=stroke(track,C.Line,1,0.2)
-        local knob=new("Frame",{AnchorPoint=Vector2.new(0,.5),Position=UD.new(0,2,.5,0),Size=UD.fromOffset(12,12),BackgroundColor3=C.Dim,BorderSizePixel=0,Parent=track}) corner(knob,6)
-        local hit=new("TextButton",{Size=UD.fromScale(1,1),BackgroundTransparency=1,Text="",AutoButtonColor=false,Parent=row})
-        local on=default or false
-        local function setOn(v)
-            on=v
-            tw(knob,0.28,{Position=on and UD.new(0,16,.5,0) or UD.new(0,2,.5,0),BackgroundColor3=on and accent or C.Dim},Enum.EasingStyle.Back)
-            ts.Color=on and accent or C.Line ts.Transparency=on and 0.2 or 0.6
-            tw(bar,0.22,{BackgroundColor3=on and accent or C.Line})
-            dl.TextColor3=on and accent or C.Dim
-            tw(row,0.22,{BackgroundTransparency=on and 0.3 or 0.15})
-            if cb then cb(on) end
-        end
-        if on then knob.Position=UD.new(0,16,.5,0) knob.BackgroundColor3=accent ts.Color=accent ts.Transparency=0.2 bar.BackgroundColor3=accent dl.TextColor3=accent row.BackgroundTransparency=0.3 end
-        hit.Activated:Connect(function()
-            tw(knob,0.08,{Size=UD.fromOffset(15,15)},Enum.EasingStyle.Back)
-            tw(knob,0.22,{Size=UD.fromOffset(12,12)},Enum.EasingStyle.Back)
-            setOn(not on)
-        end)
-        if not noReset then table.insert(resetToggles,setOn) end
-        return setOn,dl
-    end
-    local function makeSlider(parent,y,label,accent,minV,maxV,defV,suffix,prec,cb)
-        local row=new("Frame",{Position=UD.fromOffset(10,y),Size=UD.new(1,-20,0,38),BackgroundColor3=C.Panel,BackgroundTransparency=0.15,BorderSizePixel=0,Parent=parent})
-        corner(row,5) stroke(row,C.Line,1,0.5)
-        new("TextLabel",{Position=UD.fromOffset(12,4),Size=UD.new(1,-130,0,14),BackgroundTransparency=1,Text=label,TextColor3=C.Text,Font=Enum.Font.GothamBold,TextSize=11,TextXAlignment=Enum.TextXAlignment.Left,Parent=row})
-        local initTxt=(prec==0) and (tostring(math.floor(defV+0.5))..(suffix or "")) or (string.format("%."..prec.."f",defV)..(suffix or ""))
-        local vb=new("TextBox",{Position=UD.new(1,-92,0,4),Size=UD.fromOffset(80,16),BackgroundColor3=C.Panel2,BorderSizePixel=0,Text=initTxt,TextColor3=accent,Font=Enum.Font.Code,TextSize=10,TextXAlignment=Enum.TextXAlignment.Center,ClearTextOnFocus=false,Parent=row}) corner(vb,3) stroke(vb,C.Line,1,0.4)
-        local function fmt(v) return (prec==0) and (math.floor(v+0.5)..(suffix or "")) or (string.format("%."..prec.."f",v)..(suffix or "")) end
-        local function rnd(v) v=math.clamp(v,minV,maxV) if prec==0 then return math.floor(v+0.5) end local m=10^prec return math.floor(v*m+0.5)/m end
-        local pct=(defV-minV)/(maxV-minV)
-        local track=new("Frame",{Position=UD.fromOffset(12,26),Size=UD.new(1,-24,0,5),BackgroundColor3=C.Panel2,BorderSizePixel=0,Parent=row}) corner(track,2.5)
-        local fill=new("Frame",{Size=UD.new(pct,0,1,0),BackgroundColor3=accent,BorderSizePixel=0,Parent=track}) corner(fill,2.5) grad(fill,accent,C.Purple,0)
-        local dot=new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UD.new(pct,0,.5,0),Size=UD.fromOffset(11,11),BackgroundColor3=accent,BorderSizePixel=0,Parent=track}) corner(dot,5.5) stroke(dot,C.Bg,2,0)
-        local hit=new("TextButton",{Size=UD.fromScale(1,1),BackgroundTransparency=1,Text="",AutoButtonColor=false,Parent=track})
-        local dragging=false local focused=false
-        local function setV(v,fire)
-            v=rnd(v) local pp=(v-minV)/(maxV-minV)
-            fill.Size=UD.new(pp,0,1,0) dot.Position=UD.new(pp,0,.5,0)
-            if not focused then vb.Text=fmt(v) end
-            if fire and cb then cb(v) end
-        end
-        local function setVal(v) setV(v,true) end
-        local function upd(input)
-            local pp=math.clamp((input.Position.X-track.AbsolutePosition.X)/track.AbsoluteSize.X,0,1)
-            local v=rnd(minV+pp*(maxV-minV)) local pp2=(v-minV)/(maxV-minV)
-            fill.Size=UD.new(pp2,0,1,0) dot.Position=UD.new(pp2,0,.5,0)
-            if not focused then vb.Text=fmt(v) end
-            if cb then cb(v) end
-        end
-        hit.InputBegan:Connect(function(input)
-            if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then dragging=true upd(input) tw(dot,0.18,{Size=UD.fromOffset(15,15)},Enum.EasingStyle.Back) end
-        end)
-        UserInputService.InputChanged:Connect(function(input) if dragging and (input.UserInputType==Enum.UserInputType.MouseMovement or input.UserInputType==Enum.UserInputType.Touch) then upd(input) end end)
-        UserInputService.InputEnded:Connect(function(input)
-            if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
-                if dragging then tw(dot,0.24,{Size=UD.fromOffset(11,11)},Enum.EasingStyle.Back) end
-                dragging=false
-            end
-        end)
-        vb.Focused:Connect(function() focused=true task.defer(function() if focused then vb.Text="" pcall(function() vb.CursorPosition=0 end) end end) end)
-        vb.FocusLost:Connect(function()
-            focused=false
-            local cleaned=vb.Text:gsub("[^%d%.%-]","") local n=tonumber(cleaned)
-            if n then setV(n,true) else setV(defV,false) end
-        end)
-        table.insert(resetSliders,{fn=setVal,default=defV})
-    end
-    local function makeColorPicker(parent,y,label,desc,accent,colors,defIdx,cb)
-        local row=new("Frame",{Position=UD.fromOffset(10,y),Size=UD.new(1,-20,0,36),BackgroundColor3=C.Panel,BackgroundTransparency=0.15,BorderSizePixel=0,Parent=parent})
-        corner(row,5) stroke(row,C.Line,1,0.5)
-        new("TextLabel",{Position=UD.fromOffset(12,4),Size=UD.new(1,-90,0,14),BackgroundTransparency=1,Text=label,TextColor3=C.Text,Font=Enum.Font.GothamBold,TextSize=11,TextXAlignment=Enum.TextXAlignment.Left,Parent=row})
-        new("TextLabel",{Position=UD.fromOffset(12,19),Size=UD.new(1,-90,0,11),BackgroundTransparency=1,Text=desc,TextColor3=C.Dim,Font=Enum.Font.Code,TextSize=8,TextXAlignment=Enum.TextXAlignment.Left,Parent=row})
-        local btns={} local bw,gap=18,4 local cur=defIdx or 1
-        for i,c in ipairs(colors) do
-            local ro=-12-(#colors-i)*(bw+gap)
-            local b=new("TextButton",{AnchorPoint=Vector2.new(1,.5),Position=UD.new(1,ro,.5,0),Size=UD.fromOffset(bw,bw),BackgroundColor3=c.Color,BorderSizePixel=0,Text="",AutoButtonColor=false,Parent=row}) corner(b,3) stroke(b,(i==cur) and accent or C.Line,2,(i==cur) and 0 or 0.6)
-            btns[i]=b
-            b.Activated:Connect(function()
-                if i==cur then return end
-                local old=cur cur=i
-                local os_=btns[old]:FindFirstChildOfClass("UIStroke") if os_ then os_.Color=C.Line os_.Transparency=0.6 end
-                local ns=btns[i]:FindFirstChildOfClass("UIStroke") if ns then ns.Color=accent ns.Transparency=0 end
-                tw(b,0.18,{Size=UD.fromOffset(bw+3,bw+3)},Enum.EasingStyle.Back)
-                tw(b,0.26,{Size=UD.fromOffset(bw,bw)},Enum.EasingStyle.Back)
-                if cb then cb(c.Color) end
-            end)
-        end
-        table.insert(resetColors,function()
-            if cur==1 then return end
-            local old=cur cur=1
-            local os_=btns[old]:FindFirstChildOfClass("UIStroke") if os_ then os_.Color=C.Line os_.Transparency=0.6 end
-            local ns=btns[1]:FindFirstChildOfClass("UIStroke") if ns then ns.Color=accent ns.Transparency=0 end
-            if cb then cb(colors[1].Color) end
-        end)
-    end
-    local function makeActionBtn(parent,y,label,desc,accent,btnText,cb)
-        local row=new("Frame",{Position=UD.fromOffset(10,y),Size=UD.new(1,-20,0,36),BackgroundColor3=C.Panel,BackgroundTransparency=0.15,BorderSizePixel=0,Parent=parent})
-        corner(row,5) stroke(row,C.Line,1,0.5)
-        local bar=new("Frame",{Position=UD.fromOffset(0,8),Size=UD.fromOffset(2,20),BackgroundColor3=accent,BorderSizePixel=0,Parent=row}) corner(bar,1)
-        new("TextLabel",{Position=UD.fromOffset(12,4),Size=UD.new(1,-120,0,14),BackgroundTransparency=1,Text=label,TextColor3=C.Text,Font=Enum.Font.GothamBold,TextSize=11,TextXAlignment=Enum.TextXAlignment.Left,Parent=row})
-        new("TextLabel",{Position=UD.fromOffset(12,19),Size=UD.new(1,-120,0,11),BackgroundTransparency=1,Text=desc,TextColor3=C.Dim,Font=Enum.Font.Code,TextSize=8,TextXAlignment=Enum.TextXAlignment.Left,Parent=row})
-        local txt=btnText or "Run"
-        local btn=new("TextButton",{AnchorPoint=Vector2.new(1,.5),Position=UD.new(1,-12,.5,0),Size=UD.fromOffset(60,22),BackgroundColor3=accent,BorderSizePixel=0,Text=txt,TextColor3=C.Bg,Font=Enum.Font.GothamBold,TextSize=10,AutoButtonColor=false,Parent=row}) corner(btn,4)
-        local active=false
-        local function setActive(v)
-            active=v
-            btn.Text=v and "Stop" or txt
-            btn.BackgroundColor3=v and C.Red or accent
-            btn.TextColor3=v and C.Text or C.Bg
-        end
-        btn.MouseEnter:Connect(function() if not active then tw(btn,0.18,{BackgroundTransparency=0.15}) end end)
-        btn.MouseLeave:Connect(function() if not active then tw(btn,0.18,{BackgroundTransparency=0}) end end)
-        btn.Activated:Connect(function()
-            tw(btn,0.08,{Size=UD.fromOffset(56,20)},Enum.EasingStyle.Back)
-            tw(btn,0.22,{Size=UD.fromOffset(60,22)},Enum.EasingStyle.Back)
-            if cb then cb(setActive,active) end
-        end)
-        return setActive
-    end
-    local function showPlayerSelect(cb)
-        local overlay=new("Frame",{Size=UD.fromScale(1,1),BackgroundColor3=Color3.new(0,0,0),BackgroundTransparency=1,BorderSizePixel=0,ZIndex=100,Parent=gui})
-        tw(overlay,0.24,{BackgroundTransparency=0.5},Enum.EasingStyle.Quart)
-        local list=new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UD.fromScale(.5,.5),Size=UD.fromOffset(220,240),BackgroundColor3=C.Bg,BorderSizePixel=0,ZIndex=101,Parent=overlay})
-        corner(list,6) stroke(list,C.Cyan,1,0.3)
-        local listScale=new("UIScale",{Scale=0.82,Parent=list}) tw(listScale,0.36,{Scale=1},Enum.EasingStyle.Back)
-        local header=new("Frame",{Size=UD.new(1,0,0,28),BackgroundColor3=C.Panel,BorderSizePixel=0,ZIndex=102,Parent=list}) corner(header,6)
-        new("TextLabel",{Position=UD.fromOffset(10,0),Size=UD.new(1,-40,1,0),BackgroundTransparency=1,Text="Select Player",TextColor3=C.Text,Font=Enum.Font.GothamBold,TextSize=11,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=103,Parent=header})
-        local xBtn=new("TextButton",{Position=UD.new(1,-24,0,5),Size=UD.fromOffset(18,18),BackgroundColor3=C.Panel2,BorderSizePixel=0,Text="×",TextColor3=C.Text,Font=Enum.Font.GothamBold,TextSize=12,AutoButtonColor=false,ZIndex=103,Parent=header}) corner(xBtn,3)
-        local scroll=new("ScrollingFrame",{Position=UD.fromOffset(6,34),Size=UD.new(1,-12,1,-40),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=4,ScrollBarImageColor3=C.Cyan,CanvasSize=UD.new(0,0,0,2000),ZIndex=102,Parent=list})
-        local layout=new("UIListLayout",{Padding=UDim.new(0,4),SortOrder=Enum.SortOrder.LayoutOrder,Parent=scroll})
-        for _,plr in ipairs(Players:GetPlayers()) do
-            if plr~=LP then
-                local btn=new("TextButton",{Size=UD.new(1,-8,0,26),BackgroundColor3=C.Panel,BackgroundTransparency=0.15,BorderSizePixel=0,Text="",AutoButtonColor=false,ZIndex=103,Parent=scroll}) corner(btn,4) stroke(btn,C.Line,1,0.5)
-                new("TextLabel",{Position=UD.fromOffset(8,0),Size=UD.new(1,-8,1,0),BackgroundTransparency=1,Text=plr.Name,TextColor3=C.Text,Font=Enum.Font.Gotham,TextSize=11,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=104,Parent=btn})
-                btn.MouseEnter:Connect(function() tw(btn,0.14,{BackgroundTransparency=0.3}) end)
-                btn.MouseLeave:Connect(function() tw(btn,0.14,{BackgroundTransparency=0.15}) end)
-                btn.Activated:Connect(function() cb(plr) overlay:Destroy() end)
-            end
-        end
-        scroll.CanvasSize=UD.new(0,0,0,layout.AbsoluteContentSize.Y+10)
-        xBtn.Activated:Connect(function() overlay:Destroy() end)
-    end
-    do
-        local p=pages[1]
-        local sc=new("Frame",{Position=UD.fromOffset(10,6),Size=UD.new(1,-20,0,66),BackgroundColor3=C.Panel,BackgroundTransparency=0.15,BorderSizePixel=0,Parent=p})
-        corner(sc,5) stroke(sc,C.Line,1,0.5)
-        local av=new("Frame",{Position=UD.fromOffset(10,8),Size=UD.fromOffset(36,36),BackgroundTransparency=1,Parent=sc})
-        local ar=new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UD.fromScale(.5,.5),Size=UD.fromOffset(36,36),BackgroundTransparency=1,Parent=av}) corner(ar,18) stroke(ar,C.Cyan,1.2,0.3)
-        local ai=new("ImageLabel",{AnchorPoint=Vector2.new(.5,.5),Position=UD.fromScale(.5,.5),Size=UD.fromOffset(30,30),BackgroundColor3=C.Panel2,BorderSizePixel=0,Parent=av}) corner(ai,15)
-        task.spawn(function() local ok,th=pcall(function() return Players:GetUserThumbnailAsync(LP.UserId,Enum.ThumbnailType.HeadShot,Enum.ThumbnailSize.Size100x100) end) if ok and th then ai.Image=th end end)
-        new("TextLabel",{Position=UD.fromOffset(54,8),Size=UD.new(1,-64,0,14),BackgroundTransparency=1,Text=LP.Name,TextColor3=C.Text,Font=Enum.Font.GothamBold,TextSize=11,TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.TextTruncate.AtEnd,Parent=sc})
-        new("TextLabel",{Position=UD.fromOffset(54,24),Size=UD.new(1,-64,0,11),BackgroundTransparency=1,Text="UID  "..LP.UserId,TextColor3=C.Dim,Font=Enum.Font.Code,TextSize=9,TextXAlignment=Enum.TextXAlignment.Left,Parent=sc})
-        new("TextLabel",{Position=UD.fromOffset(54,36),Size=UD.new(1,-64,0,11),BackgroundTransparency=1,Text="AGE  "..LP.AccountAge.."D   |   ONLINE",TextColor3=C.Green,Font=Enum.Font.Code,TextSize=9,TextXAlignment=Enum.TextXAlignment.Left,Parent=sc})
-        local tl=new("TextLabel",{Position=UD.fromOffset(54,50),Size=UD.new(1,-64,0,12),BackgroundTransparency=1,Text="Usage  "..fmtTime(getTotalElapsed()),TextColor3=C.Cyan,Font=Enum.Font.Code,TextSize=9,TextXAlignment=Enum.TextXAlignment.Left,Parent=sc})
-        task.spawn(function() while tl.Parent do tl.Text="Usage  "..fmtTime(getTotalElapsed()) task.wait(1) end end)
-        local rb=new("TextButton",{Position=UD.fromOffset(10,80),Size=UD.new(1,-20,0,26),BackgroundColor3=C.Panel2,BorderSizePixel=0,Text="Reset All Features",TextColor3=C.Text,Font=Enum.Font.GothamBold,TextSize=11,AutoButtonColor=false,Parent=p}) corner(rb,5) stroke(rb,C.Line,1,0.5)
-        rb.MouseEnter:Connect(function() tw(rb,0.16,{BackgroundColor3=C.Panel}) end)
-        rb.MouseLeave:Connect(function() tw(rb,0.16,{BackgroundColor3=C.Panel2}) end)
-        rb.Activated:Connect(function()
-            for _,s in ipairs(resetToggles) do s(false) end
-            for _,s in ipairs(resetSliders) do s.fn(s.default) end
-            for _,r in ipairs(resetColors) do r() end
-            closeAllFeatures()
-            tw(rb,0.08,{BackgroundColor3=C.Green}) tw(rb,0.24,{BackgroundColor3=C.Panel2},Enum.EasingStyle.Back)
-        end)
-        local saveBtn=new("TextButton",{Position=UD.fromOffset(10,116),Size=UD.new(0.5,-15,0,26),BackgroundColor3=C.Panel2,BorderSizePixel=0,Text="Save Memory",TextColor3=C.Text,Font=Enum.Font.GothamBold,TextSize=11,AutoButtonColor=false,Parent=p}) corner(saveBtn,5) stroke(saveBtn,C.Line,1,0.5)
-        saveBtn.MouseEnter:Connect(function() tw(saveBtn,0.16,{BackgroundColor3=C.Panel}) end)
-        saveBtn.MouseLeave:Connect(function() tw(saveBtn,0.16,{BackgroundColor3=C.Panel2}) end)
-        saveBtn.Activated:Connect(function()
-            Persist.set("UIStyle",UI_STYLE) Persist.set("LoadScreenEnabled",LOAD_SCREEN) Persist.set("TotalSeconds",getTotalElapsed()) Persist.flush()
-            if fileOK() then notify("Memory","Saved to local file") else notify("Memory","Saved to session memory") end
-            tw(saveBtn,0.08,{BackgroundColor3=C.Green}) tw(saveBtn,0.24,{BackgroundColor3=C.Panel2},Enum.EasingStyle.Back)
-        end)
-        local clearBtn=new("TextButton",{Position=UD.fromOffset(165,116),Size=UD.new(0.5,-15,0,26),BackgroundColor3=C.Panel2,BorderSizePixel=0,Text="Clear All Memory",TextColor3=C.Text,Font=Enum.Font.GothamBold,TextSize=11,AutoButtonColor=false,Parent=p}) corner(clearBtn,5) stroke(clearBtn,C.Line,1,0.5)
-        local clearPending=false
-        clearBtn.MouseEnter:Connect(function() tw(clearBtn,0.16,{BackgroundColor3=C.Panel}) end)
-        clearBtn.MouseLeave:Connect(function() tw(clearBtn,0.16,{BackgroundColor3=C.Panel2}) end)
-        clearBtn.Activated:Connect(function()
-            if not clearPending then
-                clearPending=true clearBtn.Text="Click again to confirm"
-                task.delay(3,function() clearPending=false if clearBtn.Parent then clearBtn.Text="Clear All Memory" end end)
-            else
-                clearPending=false Persist.clear() resetElapsed() clearBtn.Text="Cleared"
-                notify("Memory","All memory cleared, reload to restore defaults")
-                task.delay(2,function() if clearBtn.Parent then clearBtn.Text="Clear All Memory" end end)
-            end
-        end)
-        makeToggle(p,156,"Show FPS / Ping","PERFORMANCE MONITOR",C.Cyan,false,function(on) setPerfMonitorEnabled(on) end)
-        makeToggle(p,200,"Use ZvmUI","RELOAD REQUIRED",C.Cyan,(UI_STYLE=="zvm"),function(on) setUIStyle(on and "zvm" or "classic") end,true)
-        makeToggle(p,244,"Load Screen","BOOT ANIMATION",C.Cyan,LOAD_SCREEN,function(on) LOAD_SCREEN=on State.LoadScreenEnabled=on Persist.set("LoadScreenEnabled",on) end,true)
-        makeActionBtn(p,288,"TX Script","AUTO TRANSLATE",C.Green,"Start",function()
-            local ok,err=pcall(function() loadstring(game:HttpGet("https://raw.githubusercontent.com/JsYb666/Item/refs/heads/main/Auto-language"))() end)
-            if not ok then notify("TX Script","Load failed: "..tostring(err)) end
-        end)
-        makeToggle(p,332,"Edge Touch Lock","PREVENT MISCLICKS",C.Red,false,function(on) setGuardEnabled(on) end)
-        makeSlider(p,372,"Lock Range",C.Red,0,200,GuardZones.Size," px",0,function(v) flashGuardZones(v) end)
-    end
-    do
-        local p=pages[2]
-        local _,dl=makeToggle(p,6,"Speed","BASE SPEED",C.Cyan,false,function(on) State.SpeedEnabled=on end)
-        speedToggleDesc=dl updateBaseSpeedLbl()
-        makeSlider(p,46,"Speed Multiplier",C.Cyan,0.1,20,State.SpeedMultiplier,"x",1,function(v) State.SpeedMultiplier=v end)
-        makeToggle(p,88,"Anti Speed Decay","KEEP SPEED",C.Green,false,function(on) setAntiDecayEnabled(on) end)
-        makeToggle(p,130,"Custom Jump","JUMP TOGGLE",C.Purple,false,function(on) setJumpEnabled(on) end)
-        makeSlider(p,170,"Jump Power",C.Purple,50,300,State.CustomJump,"",0,function(v) setJump(v) end)
-        makeToggle(p,212,"Infinite Jump","INFINITE JUMP",C.Cyan,State.InfiniteJumpEnabled,function(on) setInfiniteJump(on) end)
-        makeActionBtn(p,252,"Fly Mode","FLY MODE",C.Cyan,"Start",flyingScript)
-        makeToggle(p,292,"Noclip","NOCLIP",C.Cyan,State.NoclipEnabled,function(on) setNoclip(on) end)
-        makeToggle(p,332,"Instant Interact","INSTANT INTERACT",C.Purple,State.InstantInteractEnabled,function(on) setInstantInteract(on) end)
-        makeToggle(p,372,"Anti Fall","ANTI FALL",C.Green,false,function(on) ToggleAntiFall(on) end)
-    end
-    do
-        local p=pages[3]
-        makeToggle(p,6,"ESP Highlight","HIGHLIGHT PLAYERS",C.Cyan,State.ESPHighlightEnabled,function(on) State.ESPHighlightEnabled=on refreshAllESP() end)
-        makeToggle(p,46,"ESP Name","PLAYER NAME",C.Purple,State.ESPNameEnabled,function(on) State.ESPNameEnabled=on refreshAllESP() end)
-        makeToggle(p,86,"ESP Health","PLAYER HEALTH",C.Cyan,State.ESPHealthEnabled,function(on) State.ESPHealthEnabled=on refreshAllESP() end)
-        makeToggle(p,126,"Interact ESP","INTERACT ESP",C.Purple,false,function(on) ToggleInteractESP(on) end)
-        makeToggle(p,166,"No Fog","NO FOG",C.Cyan,State.RemoveFogEnabled,function(on) setRemoveFog(on) end)
-        makeToggle(p,206,"Night Vision","NIGHT VISION",C.Purple,State.NightVisionEnabled,function(on) setNightVision(on) end)
-        makeToggle(p,246,"Free Cam","FREE CAM",C.Cyan,false,function(on) if on then StartFreecam() else StopFreecam() end end)
-        makeSlider(p,286,"Free Cam Speed",C.Cyan,1,20,2,"",1,function(v) Freecam.Speed=v end)
-    end
-    do
-        local p=pages[4]
-        local selRow=new("Frame",{Position=UD.fromOffset(10,6),Size=UD.new(1,-20,0,36),BackgroundColor3=C.Panel,BackgroundTransparency=0.15,BorderSizePixel=0,Parent=p})
-        corner(selRow,5) stroke(selRow,C.Line,1,0.5)
-        local selBar=new("Frame",{Position=UD.fromOffset(0,8),Size=UD.fromOffset(2,20),BackgroundColor3=C.Cyan,BorderSizePixel=0,Parent=selRow}) corner(selBar,1)
-        new("TextLabel",{Position=UD.fromOffset(12,4),Size=UD.new(1,-120,0,14),BackgroundTransparency=1,Text="Select Target",TextColor3=C.Text,Font=Enum.Font.GothamBold,TextSize=11,TextXAlignment=Enum.TextXAlignment.Left,Parent=selRow})
-        local selDesc=new("TextLabel",{Position=UD.fromOffset(12,19),Size=UD.new(1,-120,0,11),BackgroundTransparency=1,Text="Click to pick player",TextColor3=C.Dim,Font=Enum.Font.Code,TextSize=8,TextXAlignment=Enum.TextXAlignment.Left,Parent=selRow})
-        local selBtn=new("TextButton",{AnchorPoint=Vector2.new(1,0.5),Position=UD.new(1,-12,0.5,0),Size=UD.fromOffset(60,22),BackgroundColor3=C.Cyan,BorderSizePixel=0,Text="Pick",TextColor3=C.Bg,Font=Enum.Font.GothamBold,TextSize=10,AutoButtonColor=false,Parent=selRow}) corner(selBtn,4)
-        selBtn.Activated:Connect(function()
-            showPlayerSelect(function(plr) TP_SelectedPlayer=plr selDesc.Text="Selected: "..plr.Name selDesc.TextColor3=C.Cyan end)
-        end)
-        makeActionBtn(p,50,"Teleport to Player","TELEPORT TO TARGET",C.Cyan,"Run",function()
-            if not TP_SelectedPlayer then notify("Tip","Select a player first") return end
-            TeleportToPlayer(TP_SelectedPlayer)
-        end)
-        makeToggle(p,90,"Loop Teleport","CONTINUOUS TELEPORT",C.Cyan,false,function(on)
-            TP_Loop=on
-            if on then
-                if not TP_SelectedPlayer then notify("Tip","Select a player first") TP_Loop=false return end
-                AlreadyNotified={}
-                TP_LoopConn=RunService.Heartbeat:Connect(function()
-                    if TP_SelectedPlayer then
-                        if not AlreadyNotified[TP_SelectedPlayer] then MonitorTarget(TP_SelectedPlayer) end
-                        TeleportToPlayer(TP_SelectedPlayer)
-                    end
-                end)
-            else
-                if TP_LoopConn then TP_LoopConn:Disconnect() TP_LoopConn=nil end
-                local ch=LP.Character
-                if ch then local r=ch:FindFirstChild("HumanoidRootPart") if r then r.AssemblyLinearVelocity=Vector3.zero r.AssemblyAngularVelocity=Vector3.zero end end
-            end
-        end)
-        makeToggle(p,130,"Spectate","CAMERA FOLLOW",C.Purple,false,function(on)
-            if on then
-                if not TP_SelectedPlayer then notify("Tip","Select a player first") return end
-                SpectatePlayer(TP_SelectedPlayer)
-            else StopSpectateTP() end
-        end)
-        makeActionBtn(p,170,"Fling Once","FLING TARGET ONCE",C.Red,"Run",function()
-            if not TP_SelectedPlayer then notify("Tip","Select a player first") return end
-            SkidFling(TP_SelectedPlayer)
-        end)
-        makeToggle(p,210,"Loop Fling","LOOP FLING TARGET",C.Red,false,function(on)
-            if on then
-                if not TP_SelectedPlayer then notify("Tip","Select a player first") return end
-                StartFlingLoop(TP_SelectedPlayer)
-            else StopFlingLoop() end
-        end)
-        makeToggle(p,250,"Spin","CHARACTER SPIN",C.Purple,false,function(on) SpinEnabled=on if on then StartSpin() else StopSpin() end end)
-        makeSlider(p,290,"Spin Speed",C.Purple,1,200,5,"",0,function(v) SpinSpeed=v end)
-    end
-    do
-        local p=pages[5]
-        local colors={{Color=Color3.fromRGB(255,215,0)},{Color=Color3.fromRGB(255,60,60)},{Color=Color3.fromRGB(60,150,255)},{Color=Color3.fromRGB(60,255,120)},{Color=Color3.fromRGB(0,255,200)},{Color=Color3.fromRGB(255,255,255)}}
-        makeToggle(p,6,"Hitbox Toggle","HITBOX TOGGLE",C.Green,false,function(on) setHitboxEnabled(on) end)
-        makeSlider(p,46,"Hitbox Size",C.Green,1,50,State.HitboxSize,"",0,function(v) setHitboxSize(v) end)
-        makeSlider(p,86,"Transparency",C.Green,0,1,State.HitboxTransparency,"",2,function(v) setHitboxTransparency(v) end)
-        makeColorPicker(p,126,"Hitbox Color","Click to switch",C.Green,colors,1,function(c) setHitboxColor(c) end)
-    end
-    do
-        local p=pages[6]
-        makeToggle(p,6,"Aimbot Toggle","AIMBOT TOGGLE",C.Red,false,function(on) ESP_SETTINGS.HighlightEnabled=on end)
-        makeToggle(p,46,"Show FOV Circle","SHOW FOV CIRCLE",C.Cyan,true,function(on) ShowFOVCircle=on end)
-        makeToggle(p,86,"Team Check","TEAM CHECK",C.Purple,false,function(on) ESP_SETTINGS.TeamCheck=on end)
-        makeToggle(p,126,"Wall Check","WALL CHECK",C.Cyan,false,function(on) ESP_SETTINGS.WallCheck=on end)
-        makeSlider(p,166,"FOV",C.Red,10,700,FOV,"",0,function(v) FOV=v end)
-        makeSlider(p,206,"Max Distance",C.Cyan,50,6000,MaxDistance,"",0,function(v) MaxDistance=v end)
-        makeToggle(p,246,"Smooth Aim","SMOOTH AIM",C.Purple,false,function(on) ESP_SETTINGS.SmoothAim=on end)
-        makeSlider(p,286,"Smoothness",C.Purple,0.05,1,0.18,"",2,function(v) Smoothness=v end)
-        local aimRow=new("Frame",{Position=UD.fromOffset(10,326),Size=UD.new(1,-20,0,36),BackgroundColor3=C.Panel,BackgroundTransparency=0.15,BorderSizePixel=0,Parent=p})
-        corner(aimRow,5) stroke(aimRow,C.Line,1,0.5)
-        local aimBar=new("Frame",{Position=UD.fromOffset(0,8),Size=UD.fromOffset(2,20),BackgroundColor3=C.Cyan,BorderSizePixel=0,Parent=aimRow}) corner(aimBar,1)
-        new("TextLabel",{Position=UD.fromOffset(12,4),Size=UD.new(1,-120,0,14),BackgroundTransparency=1,Text="Aim Part",TextColor3=C.Text,Font=Enum.Font.GothamBold,TextSize=11,TextXAlignment=Enum.TextXAlignment.Left,Parent=aimRow})
-        local aimDesc=new("TextLabel",{Position=UD.fromOffset(12,19),Size=UD.new(1,-120,0,11),BackgroundTransparency=1,Text="Current: Head",TextColor3=C.Dim,Font=Enum.Font.Code,TextSize=8,TextXAlignment=Enum.TextXAlignment.Left,Parent=aimRow})
-        local aimBtn=new("TextButton",{AnchorPoint=Vector2.new(1,0.5),Position=UD.new(1,-12,0.5,0),Size=UD.fromOffset(60,22),BackgroundColor3=C.Cyan,BorderSizePixel=0,Text="Switch",TextColor3=C.Bg,Font=Enum.Font.GothamBold,TextSize=10,AutoButtonColor=false,Parent=aimRow}) corner(aimBtn,4)
-        local aimIdx=1
-        aimBtn.Activated:Connect(function() aimIdx=aimIdx%#AimPartsList+1 AimPart=AimPartsList[aimIdx] aimDesc.Text="Current: "..AimPart end)
-        makeToggle(p,366,"Lock Target","LOCK TARGET",C.Purple,false,function(on) LockTargetEnabled=on end)
-        local tgtRow=new("Frame",{Position=UD.fromOffset(10,406),Size=UD.new(1,-20,0,36),BackgroundColor3=C.Panel,BackgroundTransparency=0.15,BorderSizePixel=0,Parent=p})
-        corner(tgtRow,5) stroke(tgtRow,C.Line,1,0.5)
-        local tgtBar=new("Frame",{Position=UD.fromOffset(0,8),Size=UD.fromOffset(2,20),BackgroundColor3=C.Purple,BorderSizePixel=0,Parent=tgtRow}) corner(tgtBar,1)
-        new("TextLabel",{Position=UD.fromOffset(12,4),Size=UD.new(1,-120,0,14),BackgroundTransparency=1,Text="Select Aim Target",TextColor3=C.Text,Font=Enum.Font.GothamBold,TextSize=11,TextXAlignment=Enum.TextXAlignment.Left,Parent=tgtRow})
-        local tgtDesc=new("TextLabel",{Position=UD.fromOffset(12,19),Size=UD.new(1,-120,0,11),BackgroundTransparency=1,Text="Click to pick",TextColor3=C.Dim,Font=Enum.Font.Code,TextSize=8,TextXAlignment=Enum.TextXAlignment.Left,Parent=tgtRow})
-        local tgtBtn=new("TextButton",{AnchorPoint=Vector2.new(1,0.5),Position=UD.new(1,-12,0.5,0),Size=UD.fromOffset(60,22),BackgroundColor3=C.Purple,BorderSizePixel=0,Text="Pick",TextColor3=C.Bg,Font=Enum.Font.GothamBold,TextSize=10,AutoButtonColor=false,Parent=tgtRow}) corner(tgtBtn,4)
-        tgtBtn.Activated:Connect(function()
-            showPlayerSelect(function(plr) SelectedTarget=plr tgtDesc.Text="Selected: "..plr.Name tgtDesc.TextColor3=C.Purple end)
-        end)
-        makeToggle(p,446,"Team Whitelist","TEAM WHITELIST",C.Cyan,false,function(on) AimbotTeamWhitelistEnabled=on end)
-        makeActionBtn(p,486,"Toggle My Team Whitelist","ADD/REMOVE MY TEAM",C.Green,"Toggle",function()
-            local mt=LP.Team
-            if mt then
-                if AimbotTeamWhitelist[mt.Name] then AimbotTeamWhitelist[mt.Name]=nil notify("Whitelist","Removed: "..mt.Name)
-                else AimbotTeamWhitelist[mt.Name]=true notify("Whitelist","Added: "..mt.Name) end
-            else notify("Whitelist","You have no team") end
-        end)
-    end
-    local currentTab=1
-    local function switchTab(idx)
-        if idx==currentTab then return end
-        tabBtns[currentTab].TextColor3=C.Dim tabBtns[idx].TextColor3=C.Text
-        local oldPage=pages[currentTab] local newPage=pages[idx]
-        oldPage.Visible=false newPage.Visible=true
-        newPage.Position=UD.new(0,18,0,0)
-        tw(newPage,0.42,{Position=UD.new(0,0,0,0)},Enum.EasingStyle.Back)
-        tw(tabHighlight,0.34,{Position=UD.fromOffset((idx-1)/tabCount*WIN_W,23)},Enum.EasingStyle.Back)
-        currentTab=idx
-    end
-    for i,b in ipairs(tabBtns) do
-        b.Activated:Connect(function() switchTab(i) end)
-        b.MouseEnter:Connect(function() if i~=currentTab then tw(b,0.18,{TextColor3=C.Text}) end end)
-        b.MouseLeave:Connect(function() if i~=currentTab then tw(b,0.18,{TextColor3=C.Dim}) end end)
-    end
-    local sb=new("Frame",{Position=UD.new(0,1,-24),Size=UD.new(1,0,0,24),BackgroundColor3=C.Panel,BackgroundTransparency=0.35,BorderSizePixel=0,Parent=main}) corner(sb,8)
-    new("Frame",{Position=UD.new(0,0,0,0),Size=UD.new(1,0,0,8),BackgroundColor3=C.Panel,BackgroundTransparency=0.35,BorderSizePixel=0,Parent=sb})
-    new("Frame",{Position=UD.new(0,0,0,0),Size=UD.new(1,0,0,1),BackgroundColor3=C.Line,BackgroundTransparency=0.4,BorderSizePixel=0,Parent=sb})
-    local bl=new("Frame",{AnchorPoint=Vector2.new(0,.5),Position=UD.new(0,10,.5,0),Size=UD.fromOffset(5,5),BackgroundColor3=C.Green,BorderSizePixel=0,Parent=sb}) corner(bl,2.5)
-    new("TextLabel",{Position=UD.fromOffset(20,0),Size=UD.fromOffset(90,24),BackgroundTransparency=1,Text="READY",TextColor3=C.Green,Font=Enum.Font.Code,TextSize=9,TextXAlignment=Enum.TextXAlignment.Left,Parent=sb})
-    local pl=new("TextLabel",{Position=UD.new(1,-90,0,0),Size=UD.fromOffset(80,24),BackgroundTransparency=1,Text="PING 12ms",TextColor3=C.Dim,Font=Enum.Font.Code,TextSize=9,TextXAlignment=Enum.TextXAlignment.Right,Parent=sb})
-    local MINI=46
-    local miniHomePos=UD.fromOffset(CAM.ViewportSize.X-MINI-20,CAM.ViewportSize.Y*0.4)
-    local mini=new("TextButton",{Position=miniHomePos,Size=UD.fromOffset(MINI,MINI),BackgroundColor3=C.Bg,BorderSizePixel=0,Text="",AutoButtonColor=false,Visible=false,Parent=gui})
-    corner(mini,MINI/2) stroke(mini,C.Cyan,1.4,0.2)
-    local msc=new("UIScale",{Scale=1,Parent=mini})
-    local orb=new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UD.fromScale(.5,.5),Size=UD.fromOffset(30,30),BackgroundTransparency=1,Parent=mini})
-    local od=new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UD.new(1,0,.5,0),Size=UD.fromOffset(4,4),BackgroundColor3=C.Cyan,BorderSizePixel=0,Parent=orb}) corner(od,2)
-    local mc2=diamond(mini,15,15,16,C.Cyan,0) grad(mc2,C.Cyan,C.Purple,45)
-    diamond(mini,19,19,8,C.Bg,0)
-    RunService.RenderStepped:Connect(function(dt)
-        if not mini.Visible then return end
-        orb.Rotation=orb.Rotation+dt*140
-        msc.Scale=1+((math.sin(os.clock()*3)+1)/2)*0.04
-    end)
-    main:GetPropertyChangedSignal("Position"):Connect(function() if main.Visible then mainHomePos=main.Position end end)
-    mini:GetPropertyChangedSignal("Position"):Connect(function() if mini.Visible then miniHomePos=mini.Position end end)
-    makeDraggable(mini,mini,function()
-        mini.Visible=false main.Position=mainHomePos main.Visible=true
-        mainScale.Scale=0.72 tw(mainScale,0.55,{Scale=1},Enum.EasingStyle.Back)
-    end)
+    local gui=new("ScreenGui",{Name="VoidUI",ResetOnSpawn=false,IgnoreGuiInset=true,ZIndexBehavior=Enum.ZIndexBehavior.Sibling,DisplayOrder=9998,Parent=PG})
+    local main=new("Frame",{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),Size=UDim2.fromOffset(320,460),BackgroundColor3=Theme.Background,BorderSizePixel=0,Parent=gui})
+    corner(main,12)
+    stroke(main,Theme.Accent,1,0.3)
+    local titleBar=new("Frame",{Size=UDim2.new(1,0,0,40),BackgroundColor3=Theme.Surface,BorderSizePixel=0,Parent=main})
+    corner(titleBar,12)
+    new("TextLabel",{Position=UDim2.fromOffset(16,0),Size=UDim2.new(1,-60,1,0),BackgroundTransparency=1,Text="VOID · Classic",TextColor3=Theme.Text,Font=Enum.Font.GothamBold,TextSize=14,TextXAlignment=Enum.TextXAlignment.Left,Parent=titleBar})
+    local closeBtn=new("TextButton",{AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-8,0,8),Size=UDim2.fromOffset(24,24),BackgroundColor3=Theme.SurfaceHover,Text="X",TextColor3=Theme.Text,Font=Enum.Font.GothamBold,TextSize=12,BorderSizePixel=0,Parent=titleBar})
+    corner(closeBtn,6)
+    closeBtn.MouseButton1Click:Connect(function() gui:Destroy() closeAllFeatures() end)
+    local dragHandle=new("TextButton",{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,Text="",Parent=titleBar})
     makeDraggable(main,dragHandle)
-    minBtn.Activated:Connect(function()
-        tw(minBtn,0.08,{BackgroundColor3=C.Cyan}) tw(minBtn,0.2,{BackgroundColor3=C.Panel2})
-        main.Visible=false mainScale.Scale=1
-        mini.Position=UD.fromOffset(CAM.ViewportSize.X-MINI-20,CAM.ViewportSize.Y*0.4) miniHomePos=mini.Position
-        mini.Visible=true msc.Scale=0.3 tw(msc,0.5,{Scale=1},Enum.EasingStyle.Back)
+    local scroll=new("ScrollingFrame",{Position=UDim2.fromOffset(10,50),Size=UDim2.new(1,-20,1,-60),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=3,ScrollBarImageColor3=Theme.Accent,CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y,Parent=main})
+    new("UIListLayout",{Padding=UDim.new(0,6),SortOrder=Enum.SortOrder.LayoutOrder,Parent=scroll})
+    local function addToggle(label,default,cb)
+        local btn=new("TextButton",{Size=UDim2.new(1,0,0,36),BackgroundColor3=Theme.Surface,Text="",AutoButtonColor=false,BorderSizePixel=0,Parent=scroll})
+        corner(btn,8)
+        new("TextLabel",{Position=UDim2.fromOffset(12,0),Size=UDim2.new(1,-60,1,0),BackgroundTransparency=1,Text=label,TextColor3=Theme.Text,Font=Enum.Font.GothamBold,TextSize=12,TextXAlignment=Enum.TextXAlignment.Left,Parent=btn})
+        local state=default
+        local knob=new("Frame",{AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-12,0.5,0),Size=UDim2.fromOffset(20,20),BackgroundColor3=(state and Theme.Accent or Theme.Track),BorderSizePixel=0,Parent=btn})
+        corner(knob,10)
+        btn.MouseButton1Click:Connect(function()
+            state=not state
+            knob.BackgroundColor3=state and Theme.Accent or Theme.Track
+            if cb then cb(state) end
+        end)
+    end
+    addToggle("Speed",State.SpeedEnabled,function(v) State.SpeedEnabled=v end)
+    addToggle("Anti Speed Decay",AntiDecay.Enabled,function(v) setAntiDecayEnabled(v) end)
+    addToggle("Anti Fall",false,function(v) ToggleAntiFall(v) end)
+    addToggle("Noclip",State.NoclipEnabled,function(v) setNoclip(v) end)
+    addToggle("Infinite Jump",State.InfiniteJumpEnabled,function(v) setInfiniteJump(v) end)
+    addToggle("ESP Highlight",State.ESPHighlightEnabled,function(v) State.ESPHighlightEnabled=v refreshAllESP() end)
+    addToggle("Instant Interact",State.InstantInteractEnabled,function(v) setInstantInteract(v) end)
+    addToggle("Show FPS/Ping",PerfMonitor.Enabled,function(v) setPerfMonitorEnabled(v) end)
+end
+
+local function runOnboarding()
+    local locale=UI_LOCALE
+    local pendingStyle=UI_STYLE
+    local pendingLoad=LOAD_SCREEN
+    local pendingTheme=THEME_NAME
+    local page=1
+    local maxPages=4
+
+    local gui=new("ScreenGui",{Name="VoidOnboarding",ResetOnSpawn=false,IgnoreGuiInset=true,ZIndexBehavior=Enum.ZIndexBehavior.Sibling,DisplayOrder=9990,Parent=PG})
+    local bg=new("Frame",{Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.fromRGB(0,0,0),BackgroundTransparency=0.35,BorderSizePixel=0,Parent=gui})
+    local card=new("Frame",{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),Size=UDim2.fromOffset(540,440),BackgroundColor3=Theme.Background,BorderSizePixel=0,Parent=gui})
+    corner(card,20)
+    stroke(card,Theme.Stroke,1)
+    local cardScale=Instance.new("UIScale")
+    cardScale.Scale=0.85
+    cardScale.Parent=card
+    tw(cardScale,0.45,{Scale=1},Enum.EasingStyle.Back)
+    local accent=new("Frame",{Size=UDim2.fromOffset(3,28),Position=UDim2.fromOffset(22,24),BackgroundColor3=Theme.Accent,BorderSizePixel=0,Parent=card})
+    corner(accent,2)
+    local titleLabel=new("TextLabel",{Position=UDim2.fromOffset(34,20),Size=UDim2.new(1,-56,0,24),BackgroundTransparency=1,TextColor3=Theme.Text,TextSize=18,Font=Enum.Font.GothamBold,TextXAlignment=Enum.TextXAlignment.Left,Parent=card})
+    local subLabel=new("TextLabel",{Position=UDim2.fromOffset(34,46),Size=UDim2.new(1,-56,0,16),BackgroundTransparency=1,TextColor3=Theme.SubText,TextSize=12,Font=Enum.Font.Gotham,TextXAlignment=Enum.TextXAlignment.Left,Parent=card})
+    local progressLabel=new("TextLabel",{AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-22,0,26),Size=UDim2.fromOffset(60,20),BackgroundTransparency=1,TextColor3=Theme.AccentSoft,TextSize=12,Font=Enum.Font.GothamBold,TextXAlignment=Enum.TextXAlignment.Right,Parent=card})
+    local content=new("Frame",{Position=UDim2.fromOffset(22,80),Size=UDim2.new(1,-44,1,-150),BackgroundTransparency=1,Parent=card})
+    local backBtn=new("TextButton",{Position=UDim2.fromOffset(22,440-52),Size=UDim2.fromOffset(120,36),BackgroundColor3=Theme.BackgroundTop,TextColor3=Theme.Text,Font=Enum.Font.GothamBold,TextSize=13,AutoButtonColor=false,BorderSizePixel=0,Parent=card})
+    corner(backBtn,10)
+    local nextBtn=new("TextButton",{AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-22,0,440-52),Size=UDim2.fromOffset(140,36),BackgroundColor3=Theme.Accent,TextColor3=Theme.Text,Font=Enum.Font.GothamBold,TextSize=13,AutoButtonColor=false,BorderSizePixel=0,Parent=card})
+    corner(nextBtn,10)
+
+    local function T(en,zh) return {en=en,zh=zh} end
+    local pageTitle={
+        T("Choose Your Language","选择你的语言"),
+        T("Choose UI Style","选择界面风格"),
+        T("Load Screen","启动加载动画"),
+        T("Choose Theme","选择主题色"),
+    }
+    local pageSub={
+        T("Pick a language for this script. You can change it later.","选择脚本语言。此项后续可在设置中更改。"),
+        T("Pick your preferred interface. You can change this later.","选择偏好的界面。此项后续可以更改。"),
+        T("Enable the intro animation on launch. You can change this later.","启动时是否播放开场动画。此项后续可以更改。"),
+        T("Purple: exclusive background image + dark base. Blue: minimalist, no image, deep blue base. You can change this later.","紫色：专属背景图 + 深色底。蓝色：更简约，无背景图，深蓝底。此项后续可以更改。"),
+    }
+    local function loc(t) return t[locale] or t.en end
+    local function setHead()
+        titleLabel.Text=loc(pageTitle[page])
+        subLabel.Text=loc(pageSub[page])
+        progressLabel.Text=string.format("%d / %d",page,maxPages)
+        backBtn.Visible=page>1
+        backBtn.Text=(locale=="zh") and "上一步" or "Back"
+        nextBtn.Text=(page==maxPages) and ((locale=="zh") and "完成" or "Finish") or ((locale=="zh") and "下一步" or "Next")
+    end
+    local function clearContent()
+        for _,c in ipairs(content:GetChildren()) do c:Destroy() end
+    end
+    local function buildPage()
+        clearContent()
+        setHead()
+        if page==1 then
+            local function langBtn(y,label,code)
+                local b=new("TextButton",{Position=UDim2.fromOffset(0,y),Size=UDim2.new(1,0,0,60),BackgroundColor3=(code==locale) and Theme.Accent or Theme.Surface,BorderSizePixel=0,Text="",AutoButtonColor=false,Parent=content})
+                corner(b,14)
+                stroke(b,(code==locale) and Theme.Accent or Theme.Stroke,1)
+                new("TextLabel",{Position=UDim2.fromOffset(16,10),Size=UDim2.new(1,-32,0,24),BackgroundTransparency=1,Text=label,TextColor3=Theme.Text,Font=Enum.Font.GothamBold,TextSize=16,TextXAlignment=Enum.TextXAlignment.Left,Parent=b})
+                local hint=(code=="en") and "Continue in English" or "使用中文继续"
+                new("TextLabel",{Position=UDim2.fromOffset(16,32),Size=UDim2.new(1,-32,0,20),BackgroundTransparency=1,Text=hint,TextColor3=Theme.SubText,Font=Enum.Font.Gotham,TextSize=12,TextXAlignment=Enum.TextXAlignment.Left,Parent=b})
+                b.MouseButton1Click:Connect(function()
+                    locale=code
+                    buildPage()
+                end)
+            end
+            langBtn(20,"English","en")
+            langBtn(100,"中文","zh")
+        elseif page==2 then
+            local function styleBtn(y,title,desc,code)
+                local b=new("TextButton",{Position=UDim2.fromOffset(0,y),Size=UDim2.new(1,0,0,72),BackgroundColor3=(code==pendingStyle) and Theme.Accent or Theme.Surface,BorderSizePixel=0,Text="",AutoButtonColor=false,Parent=content})
+                corner(b,14)
+                stroke(b,(code==pendingStyle) and Theme.Accent or Theme.Stroke,1)
+                new("TextLabel",{Position=UDim2.fromOffset(16,10),Size=UDim2.new(1,-32,0,24),BackgroundTransparency=1,Text=title,TextColor3=Theme.Text,Font=Enum.Font.GothamBold,TextSize=15,TextXAlignment=Enum.TextXAlignment.Left,Parent=b})
+                new("TextLabel",{Position=UDim2.fromOffset(16,36),Size=UDim2.new(1,-32,0,32),BackgroundTransparency=1,Text=desc,TextColor3=Theme.SubText,Font=Enum.Font.Gotham,TextSize=12,TextXAlignment=Enum.TextXAlignment.Left,TextWrapped=true,Parent=b})
+                b.MouseButton1Click:Connect(function() pendingStyle=code buildPage() end)
+            end
+            styleBtn(10,"ZvmUI",loc(T("Elastic modern UI. Recommended.","弹性现代界面，推荐。")),"zvm")
+            styleBtn(96,"Classic",loc(T("Lightweight classic UI.","轻量经典界面。")),"classic")
+        elseif page==3 then
+            local function loadBtn(y,title,desc,value)
+                local b=new("TextButton",{Position=UDim2.fromOffset(0,y),Size=UDim2.new(1,0,0,72),BackgroundColor3=(value==pendingLoad) and Theme.Accent or Theme.Surface,BorderSizePixel=0,Text="",AutoButtonColor=false,Parent=content})
+                corner(b,14)
+                stroke(b,(value==pendingLoad) and Theme.Accent or Theme.Stroke,1)
+                new("TextLabel",{Position=UDim2.fromOffset(16,10),Size=UDim2.new(1,-32,0,24),BackgroundTransparency=1,Text=title,TextColor3=Theme.Text,Font=Enum.Font.GothamBold,TextSize=15,TextXAlignment=Enum.TextXAlignment.Left,Parent=b})
+                new("TextLabel",{Position=UDim2.fromOffset(16,36),Size=UDim2.new(1,-32,0,32),BackgroundTransparency=1,Text=desc,TextColor3=Theme.SubText,Font=Enum.Font.Gotham,TextSize=12,TextXAlignment=Enum.TextXAlignment.Left,TextWrapped=true,Parent=b})
+                b.MouseButton1Click:Connect(function() pendingLoad=value buildPage() end)
+            end
+            loadBtn(10,loc(T("Enable Load Screen","开启加载动画")),loc(T("Show intro animation on launch.","启动时播放开场动画。")),true)
+            loadBtn(96,loc(T("Disable Load Screen","关闭加载动画")),loc(T("Skip intro animation.","跳过开场动画。")),false)
+        elseif page==4 then
+            local function themeBtn(y,title,desc,code,accentC,accentSoftC)
+                local b=new("TextButton",{Position=UDim2.fromOffset(0,y),Size=UDim2.new(1,0,0,88),BackgroundColor3=(code==pendingTheme) and accentC or Theme.Surface,BorderSizePixel=0,Text="",AutoButtonColor=false,Parent=content})
+                corner(b,14)
+                stroke(b,(code==pendingTheme) and accentC or Theme.Stroke,1)
+                new("TextLabel",{Position=UDim2.fromOffset(16,10),Size=UDim2.new(1,-120,0,24),BackgroundTransparency=1,Text=title,TextColor3=Theme.Text,Font=Enum.Font.GothamBold,TextSize=15,TextXAlignment=Enum.TextXAlignment.Left,Parent=b})
+                new("TextLabel",{Position=UDim2.fromOffset(16,36),Size=UDim2.new(1,-120,0,50),BackgroundTransparency=1,Text=desc,TextColor3=Theme.SubText,Font=Enum.Font.Gotham,TextSize=12,TextXAlignment=Enum.TextXAlignment.Left,TextWrapped=true,TextYAlignment=Enum.TextYAlignment.Top,Parent=b})
+                local d1=new("Frame",{AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-84,0,22),Size=UDim2.fromOffset(24,24),BackgroundColor3=accentC,BorderSizePixel=0,Parent=b})
+                corner(d1,12)
+                local d2=new("Frame",{AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-52,0,22),Size=UDim2.fromOffset(24,24),BackgroundColor3=accentSoftC,BorderSizePixel=0,Parent=b})
+                corner(d2,12)
+                b.MouseButton1Click:Connect(function() pendingTheme=code buildPage() end)
+            end
+            themeBtn(10,loc(T("Purple Theme","紫色主题")),loc(T("Exclusive background image + dark base.","专属背景图 + 深色底。")),"purple",Color3.fromRGB(124,108,255),Color3.fromRGB(162,136,255))
+            themeBtn(108,loc(T("Blue Theme","蓝色主题")),loc(T("Minimalist, deep blue base, no image.","简约风格，深蓝底，无背景图。")),"blue",Color3.fromRGB(65,145,255),Color3.fromRGB(120,180,255))
+        end
+    end
+    backBtn.MouseButton1Click:Connect(function()
+        if page>1 then page=page-1 buildPage() end
     end)
-    closeBtn.Activated:Connect(function()
-        tw(closeBtn,0.08,{BackgroundColor3=C.Red})
-        tw(mainScale,0.26,{Scale=0.8},Enum.EasingStyle.Back)
-        task.wait(0.28)
-        mini.Visible=false main.Visible=false mainScale.Scale=1
-        closeAllFeatures()
-        task.wait(0.05) gui:Destroy()
-    end)
-    main.Visible=true mainScale.Scale=0.78
-    tw(mainScale,0.6,{Scale=1},Enum.EasingStyle.Back)
-    task.spawn(function()
-        while main.Parent do
-            local p2=(math.sin(os.clock()*2)+1)/2
-            mainStroke.Transparency=0.65-p2*0.35
-            bl.BackgroundTransparency=p2*0.4
-            pl.Text="PING "..math.random(10,18).."ms"
-            task.wait(0.8)
+    nextBtn.MouseButton1Click:Connect(function()
+        if page<maxPages then
+            page=page+1
+            buildPage()
+        else
+            UI_LOCALE=locale
+            UI_STYLE=pendingStyle
+            LOAD_SCREEN=pendingLoad
+            THEME_NAME=pendingTheme
+            State.LoadScreenEnabled=pendingLoad
+            Persist.set("UILocale",UI_LOCALE)
+            Persist.set("UIStyle",UI_STYLE)
+            Persist.set("LoadScreenEnabled",LOAD_SCREEN)
+            Persist.set("ZvmTheme",THEME_NAME)
+            Persist.set("OnboardingShown",true)
+            Persist.flush()
+            ONBOARDING_SHOWN=true
+            ZvmUI.ApplyTheme(THEME_NAME)
+            tw(cardScale,0.28,{Scale=0.85})
+            tw(bg,0.28,{BackgroundTransparency=1})
+            task.wait(0.3)
+            gui:Destroy()
+            if UI_STYLE=="classic" then buildClassicUI() else buildZvmUI() end
         end
     end)
+    buildPage()
 end
-task.spawn(function() while true do task.wait(10) saveElapsed() Persist.flush() end end)
-if LOAD_SCREEN then runLoadScreen() end
-if UI_STYLE=="classic" then buildClassicUI() else buildZvmUI() end
+
+if not ONBOARDING_SHOWN then
+    if LOAD_SCREEN then runLoadScreen() end
+    runOnboarding()
+else
+    if LOAD_SCREEN then runLoadScreen() end
+    if UI_STYLE=="classic" then buildClassicUI() else buildZvmUI() end
+end
